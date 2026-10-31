@@ -1,0 +1,16 @@
+{
+  "video_id": "c3a9f0e4-18e3-4c91-a1d2-0f56789abcde",
+  "filename": "pull_shot_high_speed_120fps.mov",
+  "mime_type": "video/quicktime",
+  "fps": 120,
+  "duration_seconds": 3.5,
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "file_size_bytes": 28400000,
+  "camera_view": "SIDE_ON_OFF_SIDE",
+  "batsman_handedness": "RIGHT",
+  "submitted_at": "2026-10-31T09:35:00Z",
+  "device_model": "iPhone 15 Pro Max"
+}

@@ -1,0 +1,48 @@
+{
+  "shot_result": {
+    "status": "ABSTAIN",
+    "shot_id": null,
+    "confidence": 0.42,
+    "abstain_reason": "INSUFFICIENT_TRAINING_DATA_COVERAGE",
+    "abstain_detail": "Reverse sweep has zero training samples; prediction abstained.",
+    "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+    "inference_mode": "MOCK"
+  },
+  "phase_segmentation": {
+    "total_frames": 90,
+    "fps": 60.0,
+    "segmentation_valid": true,
+    "contact_detection_status": "PROXY_ESTIMATED_NO_BALL_BAT_TRACKING",
+    "phases": []
+  },
+  "biomechanics": {
+    "dimensionality_notice": "All angles and ratios are 2D image-plane projections. Out-of-plane movements cannot be measured.",
+    "measurement_basis": "NORMALIZED_LIMB_RATIOS",
+    "normalization_reference": {
+      "type": "TORSO_HEIGHT",
+      "pixel_length": 180.0,
+      "frame_index_used": 0
+    },
+    "batsman_handedness": "RIGHT",
+    "camera_view": "SIDE_ON_OFF_SIDE",
+    "metrics": []
+  },
+  "assessment": {
+    "shot_id": null,
+    "overall_status": "ABSTAINED",
+    "technique_score": null,
+    "technique_score_disclaimer": "Technique score is null until a validated scoring methodology is established and approved by a qualified cricket coach.",
+    "rules_version": "v1.0.0",
+    "rule_evaluations": []
+  },
+  "feedback": {
+    "feedback_mode": "ABSTAINED_NO_ASSESSMENT",
+    "summary": "Shot prediction was uncertain due to insufficient training data coverage.",
+    "strengths": [],
+    "areas_for_improvement": [],
+    "drills": [],
+    "technique_score_disclaimer": "Technique score is null.",
+    "unvalidated_rules_disclaimer": "Technique rules are unvalidated placeholders."
+  },
+  "inference_mode": "MOCK"
+}

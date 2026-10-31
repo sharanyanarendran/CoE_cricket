@@ -1,0 +1,16 @@
+{
+  "video_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "filename": "cover_drive_right_handed_60fps.mp4",
+  "mime_type": "video/mp4",
+  "fps": 60,
+  "duration_seconds": 4.2,
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "file_size_bytes": 14200000,
+  "camera_view": "SIDE_ON_OFF_SIDE",
+  "batsman_handedness": "RIGHT",
+  "submitted_at": "2026-10-31T09:30:00Z",
+  "device_model": "iPhone 15 Pro"
+}

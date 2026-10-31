@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/phase_segmentation.schema.json",
+  "title": "PhaseSegmentation",
+  "version": "1.0.0",
+  "description": "Temporal segmentation of cricket batting video into 5 canonical phases.",
+  "type": "object",
+  "required": ["phases", "total_frames", "fps", "segmentation_valid"],
+  "properties": {
+    "total_frames": { "type": "integer", "minimum": 1 },
+    "fps": { "type": "number" },
+    "segmentation_valid": { "type": "boolean" },
+    "contact_detection_status": {
+      "type": "string",
+      "const": "PROXY_ESTIMATED_NO_BALL_BAT_TRACKING",
+      "description": "Ball and bat are not tracked. Shot execution phase is estimated from kinematic proxies only."
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["phase_name", "start_frame", "end_frame", "start_timestamp_ms", "end_timestamp_ms", "phase_confidence", "phase_valid"],
+        "properties": {
+          "phase_name": {
+            "type": "string",
+            "enum": ["STANCE", "BACKLIFT", "STRIDE", "SHOT_EXECUTION", "FOLLOW_THROUGH"]
+          },
+          "start_frame": { "type": "integer", "minimum": 0 },
+          "end_frame": { "type": "integer", "minimum": 0 },
+          "start_timestamp_ms": { "type": "number", "minimum": 0 },
+          "end_timestamp_ms": { "type": "number", "minimum": 0 },
+          "phase_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "phase_valid": { "type": "boolean" },
+          "invalidity_reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

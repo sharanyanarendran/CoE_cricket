@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/feedback.schema.json",
+  "title": "FeedbackResult",
+  "version": "1.0.0",
+  "description": "Coaching feedback. Clearly distinguishes LLM-generated from deterministic fallback.",
+  "type": "object",
+  "required": ["feedback_mode", "summary", "strengths", "areas_for_improvement", "drills"],
+  "properties": {
+    "feedback_mode": {
+      "type": "string",
+      "enum": ["LLM_GENERATED", "DETERMINISTIC_RULE_FALLBACK", "ABSTAINED_NO_ASSESSMENT"],
+      "description": "Always declare how feedback was generated. Never fabricate LLM feedback."
+    },
+    "fallback_reason": {
+      "type": "string",
+      "description": "Required when feedback_mode is DETERMINISTIC_RULE_FALLBACK. Explains why Gemini was not used."
+    },
+    "summary": { "type": "string" },
+    "strengths": { "type": "array", "items": { "type": "string" } },
+    "areas_for_improvement": { "type": "array", "items": { "type": "string" } },
+    "drills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["drill_name", "description"],
+        "properties": {
+          "drill_name": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "technique_score_disclaimer": { "type": "string" },
+    "unvalidated_rules_disclaimer": {
+      "type": "string",
+      "description": "Must be present. Informs user that technique rules are unvalidated placeholders."
+    }
+  }
+}

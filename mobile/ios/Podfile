@@ -1,0 +1,34 @@
+# CricLens iOS CocoaPods Configuration
+# React Native CLI Native iOS Project
+# Compatible with Xcode 15+ and iOS 15.0+
+
+require_relative '../node_modules/react-native/scripts/react_native_pods'
+require_relative '../node_modules/@react-native-community/cli-platform-ios/native_modules'
+
+platform :ios, '15.0'
+prepare_react_native_project!
+
+target 'CricLens' do
+  config = use_native_modules!
+
+  use_react_native!(
+    :path => config[:reactNativePath],
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
+
+  # Camera support with 60/120 FPS high-speed capture
+  pod 'VisionCamera', :path => '../node_modules/react-native-vision-camera'
+
+  target 'CricLensTests' do
+    inherit! :complete
+  end
+
+  post_install do |installer|
+    react_native_post_install(
+      installer,
+      config[:reactNativePath],
+      :mac_catalyst_enabled => false
+    )
+  end
+end
+

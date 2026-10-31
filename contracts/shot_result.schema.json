@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/shot_result.schema.json",
+  "title": "ShotResult",
+  "version": "1.0.0",
+  "description": "Output of the shot recognition pipeline.",
+  "type": "object",
+  "required": ["status", "inference_mode", "coverage_status"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["RECOGNIZED", "ABSTAIN"]
+    },
+    "shot_id": { "type": "string", "description": "Matches shot_id in shot_manifest.json. Null on ABSTAIN." },
+    "display_name": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "abstain_reason": {
+      "type": "string",
+      "enum": [
+        "LOW_CONFIDENCE",
+        "INSUFFICIENT_TRAINING_DATA_COVERAGE",
+        "UNSUPPORTED_SHOT_CATEGORY",
+        "KEYPOINTS_OCCLUDED",
+        "VIDEO_TOO_SHORT",
+        "PHASE_SEGMENTATION_FAILED"
+      ]
+    },
+    "abstain_detail": { "type": "string" },
+    "top_predictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["shot_id", "confidence"],
+        "properties": {
+          "shot_id": { "type": "string" },
+          "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+        }
+      }
+    },
+    "coverage_status": {
+      "type": "string",
+      "enum": ["WELL_REPRESENTED", "LOW_DATA_EXPERIMENTAL", "UNSUPPORTED_ZERO_SHOT"]
+    },
+    "inference_mode": {
+      "type": "string",
+      "enum": ["MOCK", "PRODUCTION_LOCAL", "PRODUCTION_GPU"]
+    }
+  },
+  "if": { "properties": { "status": { "const": "RECOGNIZED" } } },
+  "then": { "required": ["shot_id", "display_name", "confidence"] },
+  "else": { "required": ["abstain_reason"] }
+}

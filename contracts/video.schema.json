@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/video.schema.json",
+  "title": "VideoMetadata",
+  "version": "1.0.0",
+  "description": "Metadata about a video submitted for cricket batting analysis.",
+  "type": "object",
+  "required": ["video_id", "filename", "mime_type", "fps", "duration_seconds", "resolution", "submitted_at"],
+  "properties": {
+    "video_id": { "type": "string", "format": "uuid" },
+    "filename": { "type": "string" },
+    "mime_type": { "type": "string", "enum": ["video/mp4", "video/quicktime"] },
+    "fps": { "type": "number", "enum": [30, 60, 120] },
+    "duration_seconds": { "type": "number", "minimum": 1.5, "maximum": 15.0 },
+    "resolution": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 480 },
+        "height": { "type": "integer", "minimum": 480 }
+      }
+    },
+    "file_size_bytes": { "type": "integer", "maximum": 104857600 },
+    "camera_view": {
+      "type": "string",
+      "enum": ["SIDE_ON_OFF_SIDE", "SIDE_ON_LEG_SIDE", "FRONT_ON", "OBLIQUE_45", "UNSPECIFIED"],
+      "default": "UNSPECIFIED"
+    },
+    "batsman_handedness": {
+      "type": "string",
+      "enum": ["RIGHT", "LEFT", "UNKNOWN"],
+      "default": "UNKNOWN"
+    },
+    "submitted_at": { "type": "string", "format": "date-time" },
+    "device_model": { "type": "string" }
+  },
+  "additionalProperties": false
+}

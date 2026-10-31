@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/biomechanics.schema.json",
+  "title": "BiomechanicsResult",
+  "version": "1.0.0",
+  "description": "2D biomechanical measurements. All measurements are image-plane projections from a 2D video source.",
+  "type": "object",
+  "required": ["dimensionality_notice", "measurement_basis", "metrics", "normalization_reference"],
+  "properties": {
+    "dimensionality_notice": {
+      "type": "string",
+      "const": "All angles and ratios are 2D image-plane projections. Out-of-plane movements cannot be measured. True 3D biomechanics require multi-camera or depth sensor input.",
+      "description": "Mandatory scientific limitation disclosure."
+    },
+    "measurement_basis": {
+      "type": "string",
+      "enum": ["NORMALIZED_LIMB_RATIOS", "PIXEL_ABSOLUTE"],
+      "const": "NORMALIZED_LIMB_RATIOS",
+      "description": "All measurements use normalized ratios, never raw pixel values."
+    },
+    "normalization_reference": {
+      "type": "object",
+      "description": "The anatomical proxy used for normalization.",
+      "properties": {
+        "type": { "type": "string", "enum": ["TORSO_HEIGHT", "SHOULDER_WIDTH", "HIP_WIDTH"] },
+        "pixel_length": { "type": "number" },
+        "frame_index_used": { "type": "integer" }
+      }
+    },
+    "batsman_handedness": { "type": "string", "enum": ["RIGHT", "LEFT", "UNKNOWN"] },
+    "camera_view": { "type": "string", "enum": ["SIDE_ON_OFF_SIDE", "SIDE_ON_LEG_SIDE", "FRONT_ON", "OBLIQUE_45", "UNSPECIFIED"] },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["metric_id", "display_name", "value", "unit", "confidence", "valid", "dimensionality_class"],
+        "properties": {
+          "metric_id": { "type": "string" },
+          "display_name": { "type": "string" },
+          "value": { "type": ["number", "null"] },
+          "unit": { "type": "string", "enum": ["degrees", "ratio", "normalized_units"] },
+          "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "valid": { "type": "boolean" },
+          "invalidity_reason": { "type": "string" },
+          "dimensionality_class": {
+            "type": "string",
+            "enum": ["MEASURABLE_2D", "ESTIMATED_PROJECTION", "REQUIRES_3D_INFORMATION"]
+          },
+          "phase_measured": {
+            "type": "string",
+            "enum": ["STANCE", "BACKLIFT", "STRIDE", "SHOT_EXECUTION", "FOLLOW_THROUGH", "PEAK"]
+          }
+        }
+      }
+    }
+  }
+}

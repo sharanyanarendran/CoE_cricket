@@ -1,0 +1,70 @@
+{
+  "rules_version": "v1.0.0",
+  "validation_warning": "ALL RULES IN THIS FILE ARE UNVALIDATED PLACEHOLDERS. Threshold values have NOT been reviewed by a qualified cricket coach and are NOT supported by peer-reviewed biomechanical evidence. They must not be used for authoritative coaching assessment until formally reviewed.",
+  "rules": [
+    {
+      "rule_id": "front_elbow_angle_at_execution",
+      "display_name": "Front Elbow Angle at Execution",
+      "description": "Apparent 2D angle at the front elbow joint in the image plane at the moment of shot execution.",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": ["cover_drive", "straight_drive", "forward_defensive"],
+      "applicable_handedness": ["RIGHT", "LEFT"],
+      "keypoints_required": ["left_shoulder", "left_elbow", "left_wrist"],
+      "right_handed_keypoints": ["left_shoulder", "left_elbow", "left_wrist"],
+      "left_handed_keypoints": ["right_shoulder", "right_elbow", "right_wrist"],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_degrees": 80,
+        "max_degrees": 140,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Placeholder values used for system development only.",
+      "evidence_notes": "Range of 80-140 degrees is an initial estimate. Requires review by qualified cricket coach and ideally corroboration from biomechanical literature.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "head_position_vertical_alignment",
+      "display_name": "Head Vertical Alignment Over Front Foot",
+      "description": "Normalized horizontal offset between head (nose keypoint) and front ankle in the image plane at shot execution.",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": ["cover_drive", "forward_defensive", "straight_drive"],
+      "applicable_handedness": ["RIGHT", "LEFT"],
+      "keypoints_required": ["nose", "left_ankle", "right_ankle"],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_ratio": -0.15,
+        "max_ratio": 0.15,
+        "normalization": "TORSO_HEIGHT",
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Placeholder values used for system development only.",
+      "evidence_notes": "Alignment of head over front foot is commonly cited in coaching literature but specific thresholds are not established in peer-reviewed biomechanics.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "front_knee_flexion_at_stride",
+      "display_name": "Front Knee Flexion at Stride",
+      "description": "Apparent 2D angle at the front knee joint at the stride phase.",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": ["cover_drive", "straight_drive", "forward_defensive"],
+      "applicable_handedness": ["RIGHT", "LEFT"],
+      "right_handed_keypoints": ["left_hip", "left_knee", "left_ankle"],
+      "left_handed_keypoints": ["right_hip", "right_knee", "right_ankle"],
+      "phase_measured": "STRIDE",
+      "expected_range": {
+        "min_degrees": 130,
+        "max_degrees": 170,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Placeholder values used for system development only.",
+      "evidence_notes": "Placeholder range. Knee angle varies with foot placement style and batter height. Requires coach and biomechanics review.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    }
+  ]
+}

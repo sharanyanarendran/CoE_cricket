@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/pose_result.schema.json",
+  "title": "PoseResult",
+  "version": "1.0.0",
+  "description": "Standard COCO-17 keypoint output from YOLO-Pose. No invented cricket-specific keypoints.",
+  "type": "object",
+  "required": ["frames", "keypoint_schema", "inference_mode"],
+  "properties": {
+    "keypoint_schema": {
+      "type": "string",
+      "const": "COCO_17",
+      "description": "Declares the keypoint topology. Must always be COCO_17."
+    },
+    "keypoint_names": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 17,
+      "maxItems": 17,
+      "description": "COCO-17 keypoint names in order: nose, left_eye, right_eye, left_ear, right_ear, left_shoulder, right_shoulder, left_elbow, right_elbow, left_wrist, right_wrist, left_hip, right_hip, left_knee, right_knee, left_ankle, right_ankle"
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["frame_index", "timestamp_ms", "keypoints", "pose_confidence"],
+        "properties": {
+          "frame_index": { "type": "integer", "minimum": 0 },
+          "timestamp_ms": { "type": "number", "minimum": 0 },
+          "pose_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "pose_valid": { "type": "boolean" },
+          "keypoints": {
+            "type": "array",
+            "minItems": 17,
+            "maxItems": 17,
+            "items": {
+              "type": "object",
+              "required": ["name", "x_norm", "y_norm", "confidence"],
+              "properties": {
+                "name": { "type": "string" },
+                "x_norm": { "type": "number", "minimum": 0.0, "maximum": 1.0, "description": "Normalized x coordinate [0,1]" },
+                "y_norm": { "type": "number", "minimum": 0.0, "maximum": 1.0, "description": "Normalized y coordinate [0,1]" },
+                "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+                "occluded": { "type": "boolean", "default": false }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inference_mode": { "type": "string", "enum": ["MOCK", "PRODUCTION_LOCAL", "PRODUCTION_GPU"] }
+  }
+}

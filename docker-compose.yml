@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: criclens-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_NAME=CricLens API
+      - INFERENCE_MODE=MOCK
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - JOB_TTL_MINUTES=60
+      - MAX_CONCURRENT_JOBS=10
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./contracts:/app/contracts:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+

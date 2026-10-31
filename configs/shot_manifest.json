@@ -1,0 +1,81 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "Cricket shot taxonomy for CricLens. Shot categories are loaded dynamically. Never hardcode these in Python source.",
+  "shots": [
+    {
+      "shot_id": "cover_drive",
+      "display_name": "Cover Drive",
+      "execution_type": "FRONT_FOOT",
+      "description": "Elegant front-foot drive through the cover region.",
+      "coverage": {
+        "sample_count": 0,
+        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+        "minimum_confidence_threshold": 1.0
+      },
+      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+    },
+    {
+      "shot_id": "pull_shot",
+      "display_name": "Pull Shot",
+      "execution_type": "BACK_FOOT",
+      "description": "Back-foot attacking shot to a short-pitched delivery on leg side.",
+      "coverage": {
+        "sample_count": 0,
+        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+        "minimum_confidence_threshold": 1.0
+      },
+      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+    },
+    {
+      "shot_id": "forward_defensive",
+      "display_name": "Forward Defensive",
+      "execution_type": "FRONT_FOOT",
+      "description": "Defensive shot played with a straight bat on the front foot.",
+      "coverage": {
+        "sample_count": 0,
+        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+        "minimum_confidence_threshold": 1.0
+      },
+      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+    },
+    {
+      "shot_id": "straight_drive",
+      "display_name": "Straight Drive",
+      "execution_type": "FRONT_FOOT",
+      "description": "Front-foot drive hit directly down the ground.",
+      "coverage": {
+        "sample_count": 0,
+        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+        "minimum_confidence_threshold": 1.0
+      },
+      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+    },
+    {
+      "shot_id": "square_cut",
+      "display_name": "Square Cut",
+      "execution_type": "BACK_FOOT",
+      "description": "Back-foot cut shot to a short-pitched delivery outside off stump.",
+      "coverage": {
+        "sample_count": 0,
+        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+        "minimum_confidence_threshold": 1.0
+      },
+      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+    },
+    {
+      "shot_id": "sweep",
+      "display_name": "Sweep",
+      "execution_type": "FRONT_FOOT",
+      "description": "Front-foot sweeping shot played to spin bowling.",
+      "coverage": {
+        "sample_count": 0,
+        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
+        "minimum_confidence_threshold": 1.0
+      },
+      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+    }
+  ],
+  "dataset_provenance_notes": "All sample_count values are 0 until a dataset is acquired and inspected. Run scripts/inspect_dataset.py before updating coverage fields. Do not assume any particular dataset format or class distribution.",
+  "split_strategy": "PLAYER_GROUPED",
+  "split_strategy_notes": "Train/validation/test splits must be grouped by player identifier to prevent data leakage. See scripts/split_dataset_by_player.py."
+}

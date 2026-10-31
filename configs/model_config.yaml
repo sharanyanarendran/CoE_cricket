@@ -1,0 +1,26 @@
+# CricLens Model Configuration
+# Paths are relative to the project root.
+# Actual model weights are NOT committed to git. They must be downloaded separately.
+
+model_config_version: "1.0.0"
+
+shot_recognition:
+  architecture: "slowfast_r50"  # Placeholder - subject to change after dataset inspection
+  weights_path: null  # Set to actual path after model training
+  weights_status: "NOT_TRAINED"
+  input_frames: 32
+  frame_sampling_stride: 2
+  confidence_threshold_default: 0.65
+  abstain_threshold: 0.65
+
+pose_estimation:
+  model: "yolov8n-pose"  # COCO-17 keypoint schema
+  weights_path: null  # Will be auto-downloaded by Ultralytics on first use
+  keypoint_schema: "COCO_17"
+  keypoint_confidence_threshold: 0.5
+  min_pose_confidence: 0.5
+
+inference:
+  device: "cpu"  # "cuda" or "mps" for GPU/Apple Silicon
+  mock_mode: true  # Set to false when production models are available
+  mock_inference_delay_ms: 200  # Simulates model inference latency

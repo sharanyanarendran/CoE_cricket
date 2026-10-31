@@ -1,0 +1,85 @@
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+
+# Model Weights & Checkpoints (Never commit weights)
+*.pt
+*.pth
+*.onnx
+*.bin
+*.engine
+*.safetensors
+data/models/
+ai/models/weights/
+
+# Raw & Processed Videos and Datasets (Never commit media)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/annotations/*
+!data/annotations/.gitkeep
+
+# Python Artifacts & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Node.js & React Native
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+mobile/.expo/
+mobile/android/
+mobile/ios/Pods/
+mobile/ios/build/
+mobile/ios/DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+
+# Temporary Directories
+/tmp/criclens/
+

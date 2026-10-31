@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/assessment.schema.json",
+  "title": "AssessmentResult",
+  "version": "1.0.0",
+  "description": "Structured technique assessment. All rules are unvalidated placeholders until approved by a qualified cricket coach.",
+  "type": "object",
+  "required": ["shot_id", "overall_status", "rule_evaluations", "rules_version", "technique_score_disclaimer"],
+  "properties": {
+    "shot_id": { "type": "string" },
+    "overall_status": { "type": "string", "enum": ["ASSESSED", "PARTIALLY_ASSESSED", "INSUFFICIENT_DATA", "ABSTAINED"] },
+    "technique_score": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "default": null,
+      "description": "Optional. Null until a validated, coach-approved scoring methodology is established."
+    },
+    "technique_score_disclaimer": {
+      "type": "string",
+      "const": "Technique score is null until a validated scoring methodology is established and approved by a qualified cricket coach."
+    },
+    "rules_version": { "type": "string" },
+    "rule_evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "display_name", "status", "validation_status", "source_reference"],
+        "properties": {
+          "rule_id": { "type": "string" },
+          "display_name": { "type": "string" },
+          "status": { "type": "string", "enum": ["PASS", "FAIL", "WARN", "SKIPPED", "INSUFFICIENT_DATA"] },
+          "measured_value": { "type": ["number", "null"] },
+          "expected_range": {
+            "type": ["object", "null"],
+            "properties": {
+              "min": { "type": ["number", "null"] },
+              "max": { "type": ["number", "null"] }
+            }
+          },
+          "validation_status": {
+            "type": "string",
+            "enum": ["UNVALIDATED_PLACEHOLDER", "EXPERT_REVIEWED", "EVIDENCE_BASED", "DEPRECATED"]
+          },
+          "source_reference": { "type": "string" },
+          "evidence_notes": { "type": "string" },
+          "last_reviewed_by": { "type": ["string", "null"], "default": null }
+        }
+      }
+    }
+  }
+}

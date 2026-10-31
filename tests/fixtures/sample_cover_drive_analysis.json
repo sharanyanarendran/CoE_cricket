@@ -1,0 +1,161 @@
+{
+  "shot_result": {
+    "status": "RECOGNIZED",
+    "shot_id": "cover_drive",
+    "display_name": "Cover Drive",
+    "confidence": 0.94,
+    "top_predictions": [
+      {
+        "shot_id": "cover_drive",
+        "confidence": 0.94
+      },
+      {
+        "shot_id": "straight_drive",
+        "confidence": 0.04
+      },
+      {
+        "shot_id": "forward_defensive",
+        "confidence": 0.02
+      }
+    ],
+    "coverage_status": "WELL_REPRESENTED",
+    "inference_mode": "MOCK"
+  },
+  "phase_segmentation": {
+    "total_frames": 90,
+    "fps": 60.0,
+    "segmentation_valid": true,
+    "contact_detection_status": "PROXY_ESTIMATED_NO_BALL_BAT_TRACKING",
+    "phases": [
+      {
+        "phase_name": "STANCE",
+        "start_frame": 0,
+        "end_frame": 17,
+        "start_timestamp_ms": 0.0,
+        "end_timestamp_ms": 283.33,
+        "phase_confidence": 0.92,
+        "phase_valid": true
+      },
+      {
+        "phase_name": "BACKLIFT",
+        "start_frame": 18,
+        "end_frame": 29,
+        "start_timestamp_ms": 300.0,
+        "end_timestamp_ms": 483.33,
+        "phase_confidence": 0.89,
+        "phase_valid": true
+      },
+      {
+        "phase_name": "STRIDE",
+        "start_frame": 30,
+        "end_frame": 44,
+        "start_timestamp_ms": 500.0,
+        "end_timestamp_ms": 733.33,
+        "phase_confidence": 0.88,
+        "phase_valid": true
+      },
+      {
+        "phase_name": "SHOT_EXECUTION",
+        "start_frame": 45,
+        "end_frame": 59,
+        "start_timestamp_ms": 750.0,
+        "end_timestamp_ms": 983.33,
+        "phase_confidence": 0.94,
+        "phase_valid": true
+      },
+      {
+        "phase_name": "FOLLOW_THROUGH",
+        "start_frame": 60,
+        "end_frame": 89,
+        "start_timestamp_ms": 1000.0,
+        "end_timestamp_ms": 1483.33,
+        "phase_confidence": 0.86,
+        "phase_valid": true
+      }
+    ]
+  },
+  "biomechanics": {
+    "dimensionality_notice": "All angles and ratios are 2D image-plane projections. Out-of-plane movements cannot be measured. True 3D biomechanics require multi-camera or depth sensor input.",
+    "measurement_basis": "NORMALIZED_LIMB_RATIOS",
+    "normalization_reference": {
+      "type": "TORSO_HEIGHT",
+      "pixel_length": 182.5,
+      "frame_index_used": 8
+    },
+    "batsman_handedness": "RIGHT",
+    "camera_view": "SIDE_ON_OFF_SIDE",
+    "metrics": [
+      {
+        "metric_id": "front_elbow_angle_at_execution",
+        "display_name": "Front Elbow Angle at Execution",
+        "value": 106.4,
+        "unit": "degrees",
+        "confidence": 0.91,
+        "valid": true,
+        "dimensionality_class": "MEASURABLE_2D",
+        "phase_measured": "SHOT_EXECUTION"
+      },
+      {
+        "metric_id": "front_knee_flexion_at_stride",
+        "display_name": "Front Knee Flexion at Stride",
+        "value": 148.2,
+        "unit": "degrees",
+        "confidence": 0.89,
+        "valid": true,
+        "dimensionality_class": "MEASURABLE_2D",
+        "phase_measured": "STRIDE"
+      }
+    ]
+  },
+  "assessment": {
+    "shot_id": "cover_drive",
+    "overall_status": "ASSESSED",
+    "technique_score": null,
+    "technique_score_disclaimer": "Technique score is null until a validated scoring methodology is established and approved by a qualified cricket coach.",
+    "rules_version": "v1.0.0",
+    "rule_evaluations": [
+      {
+        "rule_id": "front_elbow_angle_at_execution",
+        "display_name": "Front Elbow Angle at Execution",
+        "status": "PASS",
+        "measured_value": 106.4,
+        "expected_range": {
+          "min": 80,
+          "max": 140
+        },
+        "validation_status": "UNVALIDATED_PLACEHOLDER",
+        "source_reference": "Placeholder pending qualified coach review.",
+        "evidence_notes": "Range of 80-140 degrees is an initial estimate.",
+        "last_reviewed_by": null
+      },
+      {
+        "rule_id": "front_knee_flexion_at_stride",
+        "display_name": "Front Knee Flexion at Stride",
+        "status": "PASS",
+        "measured_value": 148.2,
+        "expected_range": {
+          "min": 130,
+          "max": 170
+        },
+        "validation_status": "UNVALIDATED_PLACEHOLDER",
+        "source_reference": "Placeholder pending qualified coach review.",
+        "evidence_notes": "Placeholder range.",
+        "last_reviewed_by": null
+      }
+    ]
+  },
+  "feedback": {
+    "feedback_mode": "DETERMINISTIC_RULE_FALLBACK",
+    "fallback_reason": "GEMINI_API_KEY not configured. Deterministic rules engine active.",
+    "summary": "Analysis complete for cover drive. 2 technique checks passed, 0 require attention.",
+    "strengths": [
+      "Front Elbow Angle at Execution is within expected range.",
+      "Front Knee Flexion at Stride is within expected range."
+    ],
+    "areas_for_improvement": [],
+    "drills": [],
+    "technique_score_disclaimer": "Technique score is null until a validated scoring methodology is established.",
+    "unvalidated_rules_disclaimer": "Technique rules used in this analysis are unvalidated placeholders. They have not been reviewed by a qualified cricket coach."
+  },
+  "inference_mode": "MOCK"
+}
