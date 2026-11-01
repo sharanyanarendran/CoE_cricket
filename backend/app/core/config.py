@@ -33,7 +33,9 @@ class Settings(BaseSettings):
 
     # Real inference
     ai_device: str | None = None  # None = auto (cuda > mps > cpu)
-    yolo_weights: str = "yolo11n-pose.pt"
+    # Project-root-relative (resolved by ai.pose_estimation.weights, not the CWD). Override with YOLO_WEIGHTS.
+    # Keep in sync with ai.pose_estimation.weights.DEFAULT_YOLO_WEIGHTS. Provision: scripts/provision_weights.py
+    yolo_weights: str = "ai/models/weights/yolo11n-pose.pt"
     pose_max_frames: int = 360
     pose_imgsz: int = 640
     shot_abstain_threshold: float | None = None  # None = per-shot manifest threshold

@@ -109,6 +109,11 @@ def create_app() -> FastAPI:
     app.include_router(analysis.router, prefix=prefix)
     app.include_router(manifest.router, prefix=prefix)
 
+    static_dir = Path(__file__).resolve().parent / "static"
+    if static_dir.exists():
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+
     return app
 
 

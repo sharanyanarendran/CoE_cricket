@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CricLens – AI Cricket Batting Biomechanics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0f1d;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.75);
+      --bg-card-hover: rgba(31, 41, 55, 0.85);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-focus: #10b981;
+      
+      --accent-emerald: #10b981;
+      --accent-emerald-glow: rgba(16, 185, 129, 0.25);
+      --accent-gold: #f59e0b;
+      --accent-ruby: #f43f5e;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+
+      --font-display: 'Outfit', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.03) 0%, transparent 60%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Top Navigation */
+    header {
+      backdrop-filter: blur(20px);
+      background: rgba(10, 15, 29, 0.85);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px var(--accent-emerald-glow);
+      font-size: 20px;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      letter-spacing: 1.2px;
+      background: rgba(16, 185, 129, 0.12);
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      margin-left: 6px;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 10px var(--accent-emerald);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.2s ease;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 36px 24px 60px;
+      width: 100%;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 40%, #a7f3d0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 17px;
+      max-width: 680px;
+      margin: 0 auto;
+      font-weight: 400;
+    }
+
+    /* Grid Layout */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero h1 { font-size: 32px; }
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+    }
+
+    .card-title-icon {
+      color: var(--accent-emerald);
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: var(--radius-md);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      background: rgba(255, 255, 255, 0.015);
+      margin-bottom: 20px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.04);
+      transform: translateY(-2px);
+    }
+
+    .drop-zone-icon {
+      font-size: 38px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .drop-zone-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .drop-zone-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    /* Sample Clip Button */
+    .sample-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 22px;
+    }
+
+    .sample-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* Video Preview Player */
+    .preview-container {
+      margin-bottom: 22px;
+      display: none;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .preview-player {
+      width: 100%;
+      max-height: 280px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .video-meta-bar {
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      font-family: var(--font-mono);
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+
+    .select-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: var(--font-body);
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .select-input:focus {
+      border-color: var(--accent-emerald);
+    }
+
+    .select-input option {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    /* Submit Button */
+    .analyze-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      border: none;
+      padding: 15px 24px;
+      border-radius: var(--radius-md);
+      font-size: 16px;
+      font-weight: 700;
+      font-family: var(--font-display);
+      cursor: pointer;
+      box-shadow: 0 4px 20px var(--accent-emerald-glow);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .analyze-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Live Pipeline Tracker */
+    .tracker-card {
+      margin-top: 24px;
+      display: none;
+    }
+
+    .pipeline-progress-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .pipeline-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #06b6d4);
+      transition: width 0.4s ease;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+    }
+
+    .stage-steps {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .stage-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      text-align: center;
+      position: relative;
+    }
+
+    .step-indicator {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      transition: all 0.3s;
+    }
+
+    .stage-step.active .step-indicator {
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+      box-shadow: 0 0 12px var(--accent-emerald-glow);
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    .stage-step.done .step-indicator {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: #fff;
+    }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stage-step.active .step-label {
+      color: var(--accent-emerald);
+    }
+
+    .stage-step.done .step-label {
+      color: var(--text-muted);
+    }
+
+    /* Results Studio Panel */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-dim);
+    }
+
+    .empty-state-icon {
+      font-size: 52px;
+      margin-bottom: 16px;
+      opacity: 0.4;
+    }
+
+    .results-content {
+      display: none;
+    }
+
+    /* Shot Banner */
+    .shot-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.08) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .shot-badge-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent-emerald);
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .shot-name {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .confidence-circle {
+      text-align: right;
+    }
+
+    .confidence-num {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--accent-emerald);
+      line-height: 1;
+    }
+
+    .confidence-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    /* Top predictions bars */
+    .probs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .prob-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .prob-name {
+      width: 140px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .prob-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .prob-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #06b6d4);
+      border-radius: var(--radius-full);
+    }
+
+    .prob-pct {
+      width: 45px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    /* Phases Timeline */
+    .phases-timeline {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 24px;
+    }
+
+    .phase-pill {
+      flex: 1;
+      min-width: 90px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .phase-pill:hover, .phase-pill.active {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .phase-pill-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .phase-pill-time {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    /* Biomechanics Section */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+
+    .metric-box-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-box-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .metric-box-disclaimer {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Coaching Feedback Section */
+    .feedback-box {
+      background: rgba(245, 158, 11, 0.05);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .feedback-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feedback-summary {
+      font-size: 14px;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .feedback-disclaimer {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.4;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+
+    /* Modal for Manifest */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 30px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .manifest-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .manifest-table th, .manifest-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .manifest-table th {
+      color: var(--text-dim);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    .coverage-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      display: inline-block;
+    }
+
+    .coverage-pill.WELL_REPRESENTED {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .coverage-pill.UNSUPPORTED_ZERO_SHOT {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--accent-ruby);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    footer a {
+      color: var(--accent-emerald);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header>
+    <a href="/" class="brand">
+      <div class="brand-icon">🏏</div>
+      <div>
+        <span class="brand-title">CricLens</span>
+        <span class="brand-tag">AI Studio</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <div class="pill-badge" id="backendBadge">
+        <span class="status-dot"></span>
+        <span id="backendStatusText">Checking Backend...</span>
+      </div>
+      <button class="nav-btn" onclick="openManifestModal()">Supported Shots</button>
+      <a href="/docs" target="_blank" class="nav-btn">API Docs (Swagger)</a>
+    </div>
+  </header>
+
+  <!-- Main Studio -->
+  <main>
+    <section class="hero">
+      <h1>Cricket Batting Biomechanics AI</h1>
+      <p>Precision shot recognition with ResNet18 FrameCNN, COCO-17 YOLO-Pose tracking, and 5-phase kinematic posture assessment.</p>
+    </section>
+
+    <div class="studio-grid">
+      <!-- Input & Controls Card -->
+      <div class="card">
+        <h2 class="card-title">
+          <span class="card-title-icon">📹</span>
+          Video Input & Options
+        </h2>
+
+        <!-- Dropzone -->
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <span class="drop-zone-icon">📥</span>
+          <div class="drop-zone-text" id="dropZoneText">Click or Drag & Drop Cricket Batting Clip</div>
+          <div class="drop-zone-hint">Supports MP4, MOV (1.5s to 15s duration, max 100MB)</div>
+          <input type="file" id="fileInput" class="file-input" accept="video/mp4,video/quicktime">
+        </div>
+
+        <!-- Sample Video Shortcuts -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px;">
+          <button type="button" class="sample-btn" id="loadSampleBtn" style="margin-bottom: 0;">
+            <span>🏏</span> Synthetic Clip
+          </button>
+          <button type="button" class="sample-btn" id="loadRealSampleBtn" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35);">
+            <span>👤</span> Real Human Clip
+          </button>
+        </div>
+
+        <!-- Video Player Preview -->
+        <div class="preview-container" id="previewContainer">
+          <video id="videoPreview" class="preview-player" controls playsinline></video>
+          <div class="video-meta-bar" id="videoMetaBar">
+            <span id="videoMetaName">clip.mp4</span>
+            <span id="videoMetaDetails">Ready for analysis</span>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-grid">
+          <div class="control-group">
+            <label class="control-label" for="handednessSelect">Batsman Handedness</label>
+            <select id="handednessSelect" class="select-input">
+              <option value="RIGHT" selected>Right Handed</option>
+              <option value="LEFT">Left Handed</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="cameraViewSelect">Camera View</label>
+            <select id="cameraViewSelect" class="select-input">
+              <option value="SIDE_ON_OFF_SIDE" selected>Side-on (Off-side)</option>
+              <option value="SIDE_ON_LEG_SIDE">Side-on (Leg-side)</option>
+              <option value="FRONT_ON">Front-on</option>
+              <option value="REAR_VIEW">Rear-view</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="fpsSelect">Capture Frame Rate</label>
+            <select id="fpsSelect" class="select-input">
+              <option value="60" selected>60 FPS (Standard)</option>
+              <option value="120">120 FPS (High-Speed)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="deviceSelect">Device Model</label>
+            <select id="deviceSelect" class="select-input">
+              <option value="Web Studio Client" selected>Web Studio Client</option>
+              <option value="iPhone 15 Pro">iPhone 15 Pro</option>
+              <option value="iPhone 14">iPhone 14</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" class="analyze-btn" id="analyzeBtn" disabled>
+          <span>🚀</span> Analyze Batting Stroke
+        </button>
+
+        <!-- Pipeline Progress Tracker -->
+        <div class="card tracker-card" id="trackerCard">
+          <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+            <span style="font-size:13px; font-weight:700;" id="stageTitle">PIPELINE QUEUED</span>
+            <span style="font-size:13px; font-family:var(--font-mono); color:var(--accent-emerald);" id="stagePercent">0%</span>
+          </div>
+
+          <div class="pipeline-progress-bar">
+            <div class="pipeline-progress-fill" id="progressFill"></div>
+          </div>
+
+          <div class="stage-steps">
+            <div class="stage-step" id="stepUpload">
+              <div class="step-indicator">1</div>
+              <div class="step-label">Upload</div>
+            </div>
+            <div class="stage-step" id="stepValidate">
+              <div class="step-indicator">2</div>
+              <div class="step-label">Validate</div>
+            </div>
+            <div class="stage-step" id="stepShot">
+              <div class="step-indicator">3</div>
+              <div class="step-label">Shot AI</div>
+            </div>
+            <div class="stage-step" id="stepPose">
+              <div class="step-indicator">4</div>
+              <div class="step-label">Pose 17</div>
+            </div>
+            <div class="stage-step" id="stepReport">
+              <div class="step-indicator">5</div>
+              <div class="step-label">Report</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Display Card -->
+      <div class="card">
+        <h2 class="card-title">
+          <span class="card-title-icon">📊</span>
+          Biomechanical Intelligence
+        </h2>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-icon">🏏</div>
+          <h3 style="font-size:18px; margin-bottom:6px; color:var(--text-main);">No Video Analyzed Yet</h3>
+          <p style="font-size:14px;">Select or drop a cricket video on the left and click "Analyze Batting Stroke" to generate real-time kinematics and coaching feedback.</p>
+        </div>
+
+        <!-- Results Content -->
+        <div class="results-content" id="resultsContent">
+          <!-- Shot Banner -->
+          <div class="shot-banner">
+            <div>
+              <span class="shot-badge-tag" id="executionTypeTag">FRONT FOOT EXECUTION</span>
+              <div class="shot-name" id="shotDisplayName">Lofted Drive</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="shotModelVersion">Model: frame_cnn_resnet18-2026-11-01</div>
+            </div>
+            <div class="confidence-circle">
+              <div class="confidence-num" id="confidenceValue">90.6%</div>
+              <div class="confidence-label">Confidence</div>
+            </div>
+          </div>
+
+          <!-- Top Predictions -->
+          <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">Top Shot Classifications</h4>
+          <div class="probs-list" id="probsList"></div>
+
+          <!-- 5 Phases Timeline -->
+          <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">5-Phase Batting Timeline</h4>
+          <div class="phases-timeline" id="phasesTimeline"></div>
+
+          <!-- Posture & Biomechanics Angles -->
+          <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">2D Kinematic Posture Angles</h4>
+          <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-box">
+              <div class="metric-box-title">Front Knee Flexion</div>
+              <div class="metric-box-val" id="valFrontKnee">--</div>
+              <div class="metric-box-disclaimer">Target: 110° - 178° (Stride)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">Front Elbow Angle</div>
+              <div class="metric-box-val" id="valFrontElbow">--</div>
+              <div class="metric-box-disclaimer">Target: 90° - 178° (Execution)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">Trunk Inclination</div>
+              <div class="metric-box-val" id="valTrunk">--</div>
+              <div class="metric-box-disclaimer">Target: 0° - 40° (Execution)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">Contact Estimation</div>
+              <div class="metric-box-val" id="valContactStatus" style="font-size:13px;">Kinematic Proxy</div>
+              <div class="metric-box-disclaimer">No ball/bat tracking</div>
+            </div>
+          </div>
+
+          <!-- Coaching Feedback Box -->
+          <div class="feedback-box">
+            <div class="feedback-title">
+              <span>💡</span> Coaching Intelligence & Technique Rules
+            </div>
+            <div class="feedback-summary" id="feedbackSummary">
+              Evaluating stroke execution...
+            </div>
+            <div id="feedbackAreasList" style="font-size:13px; color:var(--text-muted); margin-bottom:10px;"></div>
+            <div class="feedback-disclaimer" id="feedbackDisclaimer">
+              Measurements are 2D image-plane estimates from one camera (YOLO-Pose COCO-17). Technique rules are unvalidated placeholders and carry no coach endorsement.
+            </div>
+          </div>
+
+          <div style="font-size:11px; color:var(--text-dim); text-align:right;" id="latencyInfo">
+            Pipeline Latency: --
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Supported Shots Modal -->
+  <div class="modal-overlay" id="manifestModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Supported Cricket Shots (CricShot10)</h3>
+        <button class="close-btn" onclick="closeManifestModal()">&times;</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+        CricLens dynamically loads shot coverage from the active shot manifest. Categories with insufficient training samples automatically trigger explicit abstention.
+      </p>
+      <table class="manifest-table">
+        <thead>
+          <tr>
+            <th>Shot Name</th>
+            <th>Type</th>
+            <th>Samples</th>
+            <th>Coverage Status</th>
+            <th>Min Conf</th>
+          </tr>
+        </thead>
+        <tbody id="manifestTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    CricLens Biomechanical AI Studio &bull; Powered by PyTorch ResNet18, Ultralytics YOLO-Pose &bull; Shared JSON Contracts v1.0
+  </footer>
+
+  <script>
+    let activeVideoFile = null;
+    let pollInterval = null;
+
+    // Check Backend Health on Mount
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/v1/health');
+        if (res.ok) {
+          const data = await res.json();
+          const badge = document.getElementById('backendStatusText');
+          badge.textContent = `${data.inference_mode} • v${data.version}`;
+        }
+      } catch (err) {
+        document.getElementById('backendStatusText').textContent = 'Backend Offline';
+        document.querySelector('.status-dot').style.background = '#f43f5e';
+      }
+    }
+    checkHealth();
+
+    // Load Manifest
+    async function openManifestModal() {
+      const modal = document.getElementById('manifestModal');
+      modal.style.display = 'flex';
+      try {
+        const res = await fetch('/api/v1/shots/manifest');
+        const data = await res.json();
+        const tbody = document.getElementById('manifestTableBody');
+        tbody.innerHTML = '';
+        data.shots.forEach(s => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${s.display_name}</strong></td>
+            <td><span style="font-size:11px; color:var(--text-dim);">${s.execution_type}</span></td>
+            <td>${s.coverage.sample_count}</td>
+            <td><span class="coverage-pill ${s.coverage.coverage_status}">${s.coverage.coverage_status}</span></td>
+            <td>${(s.coverage.minimum_confidence_threshold * 100).toFixed(0)}%</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function closeManifestModal() {
+      document.getElementById('manifestModal').style.display = 'none';
+    }
+
+    // Drag and Drop Handling
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      }, false);
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0) handleFile(files[0]);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) handleFile(e.target.files[0]);
+    });
+
+    function handleFile(file) {
+      activeVideoFile = file;
+      document.getElementById('dropZoneText').textContent = file.name;
+      document.getElementById('videoMetaName').textContent = file.name;
+      document.getElementById('videoMetaDetails').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB • Ready`;
+
+      const preview = document.getElementById('videoPreview');
+      preview.src = URL.createObjectURL(file);
+      document.getElementById('previewContainer').style.display = 'block';
+      document.getElementById('analyzeBtn').disabled = false;
+    }
+
+    // Pre-loaded sample buttons
+    document.getElementById('loadSampleBtn').addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/sample_cricket_clip.mp4');
+        const blob = await resp.blob();
+        const file = new File([blob], 'synthetic_cricket_clip.mp4', { type: 'video/mp4' });
+        handleFile(file);
+      } catch (err) {
+        alert('Could not load synthetic clip: ' + err);
+      }
+    });
+
+    document.getElementById('loadRealSampleBtn').addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/real_person_clip.mp4');
+        const blob = await resp.blob();
+        const file = new File([blob], 'real_human_clip.mp4', { type: 'video/mp4' });
+        handleFile(file);
+      } catch (err) {
+        alert('Could not load real human clip: ' + err);
+      }
+    });
+
+    // Pipeline submission
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    analyzeBtn.addEventListener('click', async () => {
+      if (!activeVideoFile) return;
+
+      analyzeBtn.disabled = true;
+      document.getElementById('trackerCard').style.display = 'block';
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('resultsContent').style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('video', activeVideoFile);
+      formData.append('fps', document.getElementById('fpsSelect').value);
+      formData.append('camera_view', document.getElementById('cameraViewSelect').value);
+      formData.append('batsman_handedness', document.getElementById('handednessSelect').value);
+      formData.append('device_model', document.getElementById('deviceSelect').value);
+
+      updateProgress(10, 'UPLOADING VIDEO', 1);
+
+      try {
+        const uploadRes = await fetch('/api/v1/analyze', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!uploadRes.ok) {
+          const errData = await uploadRes.json();
+          throw new Error(errData.detail || 'Upload failed');
+        }
+
+        const jobData = await uploadRes.json();
+        pollJob(jobData.job_id);
+      } catch (err) {
+        alert('Error: ' + err.message);
+        analyzeBtn.disabled = false;
+        document.getElementById('trackerCard').style.display = 'none';
+      }
+    });
+
+    function updateProgress(percent, label, stepIndex) {
+      document.getElementById('progressFill').style.width = percent + '%';
+      document.getElementById('stagePercent').textContent = percent + '%';
+      document.getElementById('stageTitle').textContent = label;
+
+      const steps = ['stepUpload', 'stepValidate', 'stepShot', 'stepPose', 'stepReport'];
+      steps.forEach((s, idx) => {
+        const el = document.getElementById(s);
+        el.classList.remove('active', 'done');
+        if (idx + 1 < stepIndex) el.classList.add('done');
+        else if (idx + 1 === stepIndex) el.classList.add('active');
+      });
+    }
+
+    function pollJob(jobId) {
+      if (pollInterval) clearInterval(pollInterval);
+
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/v1/jobs/${jobId}`);
+          if (!res.ok) return;
+          const data = await res.json();
+
+          const stage = data.current_stage || data.status;
+
+          if (stage === 'VALIDATING_VIDEO') {
+            updateProgress(25, 'VALIDATING VIDEO CODEC & DURATION', 2);
+          } else if (stage === 'RECOGNIZING_SHOT') {
+            updateProgress(50, 'RUNNING RESNET18 FRAME-CNN INFERENCE', 3);
+          } else if (stage === 'ESTIMATING_POSE') {
+            updateProgress(75, 'EXTRACTING COCO-17 KEYPOINTS VIA YOLO-POSE', 4);
+          } else if (stage === 'SEGMENTING_PHASES' || stage === 'EVALUATING_BIOMECHANICS') {
+            updateProgress(90, 'COMPUTING KINEMATICS & 5 PHASES', 5);
+          } else if (data.status === 'COMPLETED' || data.status === 'ABSTAINED') {
+            clearInterval(pollInterval);
+            updateProgress(100, 'ANALYSIS COMPLETE', 6);
+            displayResults(data.result);
+            analyzeBtn.disabled = false;
+          } else if (data.status === 'FAILED') {
+            clearInterval(pollInterval);
+            alert('Analysis failed: ' + (data.error_message || 'Unknown error'));
+            analyzeBtn.disabled = false;
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }, 250);
+    }
+
+    function displayResults(result) {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('resultsContent').style.display = 'block';
+
+      // 1. Shot Result
+      const shot = result.shot_result;
+      document.getElementById('shotDisplayName').textContent = shot.display_name || shot.shot_id || 'Abstained';
+      document.getElementById('confidenceValue').textContent = shot.confidence ? (shot.confidence * 100).toFixed(1) + '%' : '--';
+      document.getElementById('shotModelVersion').textContent = `Version: ${shot.model_version || 'Production'} • Mode: ${shot.inference_mode}`;
+
+      // Top predictions
+      const probsList = document.getElementById('probsList');
+      probsList.innerHTML = '';
+      if (shot.top_predictions) {
+        shot.top_predictions.forEach(p => {
+          const pct = (p.confidence * 100).toFixed(1);
+          const item = document.createElement('div');
+          item.className = 'prob-item';
+          item.innerHTML = `
+            <span class="prob-name">${p.shot_id.replace('_', ' ')}</span>
+            <div class="prob-track"><div class="prob-bar" style="width:${pct}%"></div></div>
+            <span class="prob-pct">${pct}%</span>
+          `;
+          probsList.appendChild(item);
+        });
+      }
+
+      // 2. Phases Timeline
+      const phasesTimeline = document.getElementById('phasesTimeline');
+      phasesTimeline.innerHTML = '';
+      if (result.phase_segmentation && result.phase_segmentation.phases) {
+        result.phase_segmentation.phases.forEach((ph, i) => {
+          const pill = document.createElement('div');
+          pill.className = `phase-pill ${i === 3 ? 'active' : ''}`;
+          const startMs = (ph.start_timestamp_ms !== undefined) ? ph.start_timestamp_ms : (ph.start_ms || 0);
+          const endMs = (ph.end_timestamp_ms !== undefined) ? ph.end_timestamp_ms : (ph.end_ms || 0);
+          pill.innerHTML = `
+            <div class="phase-pill-title">${(ph.phase_name || '').replace(/_/g, ' ')}</div>
+            <div class="phase-pill-time">${Number(startMs).toFixed(0)} - ${Number(endMs).toFixed(0)} ms</div>
+          `;
+          phasesTimeline.appendChild(pill);
+        });
+      }
+
+      // 3. Posture Angles
+      if (result.assessment && result.assessment.rule_evaluations) {
+        result.assessment.rule_evaluations.forEach(r => {
+          let valEl = null;
+          if (r.rule_id.includes('knee')) valEl = document.getElementById('valFrontKnee');
+          if (r.rule_id.includes('elbow')) valEl = document.getElementById('valFrontElbow');
+          if (r.rule_id.includes('trunk')) valEl = document.getElementById('valTrunk');
+
+          if (valEl) {
+            if (r.measured_value !== null && r.measured_value !== undefined) {
+              valEl.textContent = `${Number(r.measured_value).toFixed(1)}°`;
+              valEl.style.fontSize = '20px';
+              valEl.style.color = (r.status === 'PASS') ? '#10b981' : ((r.status === 'WARN') ? '#f59e0b' : '#f43f5e');
+            } else {
+              valEl.textContent = 'Not Visible';
+              valEl.style.fontSize = '14px';
+              valEl.style.color = 'var(--text-dim)';
+            }
+          }
+        });
+      }
+      if (result.phase_segmentation) {
+        const cStat = result.phase_segmentation.contact_detection_status || 'PROXY_ESTIMATED';
+        document.getElementById('valContactStatus').textContent = cStat.replace(/_/g, ' ');
+      }
+
+      // 4. Feedback & Coaching Intelligence
+      if (result.feedback) {
+        document.getElementById('feedbackSummary').textContent = result.feedback.summary || 'Assessment complete.';
+        const areasEl = document.getElementById('feedbackAreasList');
+        areasEl.innerHTML = '';
+
+        // Strengths
+        if (result.feedback.strengths && result.feedback.strengths.length > 0) {
+          const sTitle = document.createElement('div');
+          sTitle.style.cssText = 'font-weight:700; color:#10b981; font-size:12px; margin-top:8px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+          sTitle.textContent = 'Strengths Identified:';
+          areasEl.appendChild(sTitle);
+          result.feedback.strengths.forEach(s => {
+            const p = document.createElement('div');
+            p.style.cssText = 'margin-bottom:4px; color:#d1fae5; font-size:13px;';
+            p.innerHTML = `✅ ${s}`;
+            areasEl.appendChild(p);
+          });
+        }
+
+        // Areas for improvement
+        if (result.feedback.areas_for_improvement && result.feedback.areas_for_improvement.length > 0) {
+          const aTitle = document.createElement('div');
+          aTitle.style.cssText = 'font-weight:700; color:#f59e0b; font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+          aTitle.textContent = 'Coaching Tips & Areas for Improvement:';
+          areasEl.appendChild(aTitle);
+          result.feedback.areas_for_improvement.forEach(a => {
+            const p = document.createElement('div');
+            p.style.cssText = 'margin-bottom:4px; color:#fef3c7; font-size:13px;';
+            p.innerHTML = `⚠️ ${a}`;
+            areasEl.appendChild(p);
+          });
+        }
+
+        // Detailed Rule Checklist
+        if (result.assessment && result.assessment.rule_evaluations && result.assessment.rule_evaluations.length > 0) {
+          const rTitle = document.createElement('div');
+          rTitle.style.cssText = 'font-weight:700; color:var(--text-muted); font-size:12px; margin-top:12px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;';
+          rTitle.textContent = 'Technique Rule Checklist:';
+          areasEl.appendChild(rTitle);
+
+          result.assessment.rule_evaluations.forEach(r => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:12px;';
+            
+            const badgeColor = (r.status === 'PASS') ? '#10b981' : ((r.status === 'WARN') ? '#f59e0b' : ((r.status === 'FAIL') ? '#f43f5e' : '#6b7280'));
+            const valDisplay = (r.measured_value !== null && r.measured_value !== undefined) ? `${Number(r.measured_value).toFixed(1)}°` : 'Not Visible';
+            
+            row.innerHTML = `
+              <span style="color:var(--text-main);">${r.display_name}</span>
+              <span style="display:flex; gap:8px; align-items:center;">
+                <span style="font-family:var(--font-mono); color:${badgeColor};">${valDisplay}</span>
+                <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:${badgeColor}22; color:${badgeColor}; border:1px solid ${badgeColor}44;">${r.status}</span>
+              </span>
+            `;
+            areasEl.appendChild(row);
+          });
+        }
+
+        // Drills
+        if (result.feedback.drills && result.feedback.drills.length > 0) {
+          const dTitle = document.createElement('div');
+          dTitle.style.cssText = 'font-weight:700; color:#38bdf8; font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+          dTitle.textContent = 'Recommended Drills:';
+          areasEl.appendChild(dTitle);
+          result.feedback.drills.forEach(d => {
+            const p = document.createElement('div');
+            p.style.cssText = 'margin-bottom:4px; color:#e0f2fe; font-size:13px;';
+            p.innerHTML = `🎯 <strong>${d.title}</strong>: ${d.instructions}`;
+            areasEl.appendChild(p);
+          });
+        }
+      }
+
+      // 5. Latency info
+      if (result.timings_ms) {
+        document.getElementById('latencyInfo').textContent = 
+          `Shot: ${result.timings_ms.shot_recognition}ms | Pose: ${result.timings_ms.pose_estimation}ms | Total: ${result.timings_ms.total}ms`;
+      }
+    }
+  </script>
+</body>
+</html>

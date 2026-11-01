@@ -1,0 +1,26 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "Model-weight provisioning manifest. Weights are git-ignored (*.pt). Use scripts/provision_weights.py. sha256 values are pinned from the actual artifacts; a null sha256 means 'not yet pinned' and is reported as UNPINNED, never silently trusted for production use.",
+  "weights": [
+    {
+      "name": "yolo11n-pose",
+      "purpose": "YOLO-Pose COCO-17 pose estimation (Pair A)",
+      "dest": "ai/models/weights/yolo11n-pose.pt",
+      "url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n-pose.pt",
+      "size_bytes": 6255593,
+      "sha256": "869e83fcdffdc7371fa4e34cd8e51c838cc729571d1635e5141e3075e9319dc0",
+      "required": true,
+      "manual_instructions": null
+    },
+    {
+      "name": "shot-frame-cnn-resnet18",
+      "purpose": "Trained shot classifier promoted in ai/shot_recognition/models/production.json (CricShot10, 10 classes)",
+      "dest": "ai/shot_recognition/models/frame_cnn_resnet18/best.pt",
+      "url": null,
+      "size_bytes": 44799435,
+      "sha256": "9ce080070fd6df49d8357023a8ca7b10ffa8806bbbca3f92b790c3cd06e6db01",
+      "required": true,
+      "manual_instructions": "NOT recoverable from this repository (never committed; git-ignored). It was trained on the Pair A machine (metrics.json paths reference /Users/saiabhiram/Developer/AI-ML/CoE_cricket). Either (a) copy ai/shot_recognition/models/frame_cnn_resnet18/best.pt from that machine and run: python scripts/provision_weights.py --import shot-frame-cnn-resnet18=/path/to/best.pt ; or (b) host it (private GitHub Release / HF Hub / S3), then set 'url' and 'sha256' here. If neither is possible, retrain with ai/shot_recognition/train.py after fetching the dataset (HF rokmr/cricket-shot) - the result will NOT match the reported metrics until re-evaluated."
+    }
+  ]
+}

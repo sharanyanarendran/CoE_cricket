@@ -14,8 +14,10 @@ shot_recognition:
   abstain_threshold: 0.65
 
 pose_estimation:
-  model: "yolov8n-pose"  # COCO-17 keypoint schema
-  weights_path: null  # Will be auto-downloaded by Ultralytics on first use
+  model: "yolo11n-pose"  # COCO-17 keypoint schema
+  # Documentation only: runtime path comes from YOLO_WEIGHTS (default below), resolved against the project root.
+  # NOT auto-downloaded at runtime; provision with scripts/provision_weights.py.
+  weights_path: "ai/models/weights/yolo11n-pose.pt"
   keypoint_schema: "COCO_17"
   keypoint_confidence_threshold: 0.5
   min_pose_confidence: 0.5

@@ -19,6 +19,7 @@ import numpy as np
 
 from ai.biomechanics.normalisation import COCO_17_NAMES
 from ai.interfaces import IPoseEstimationService
+from ai.pose_estimation.weights import DEFAULT_YOLO_WEIGHTS, require_weights
 
 logger = logging.getLogger(__name__)
 
@@ -80,15 +81,18 @@ class BatsmanTracker:
 class YoloPoseEstimationService(IPoseEstimationService):
     def __init__(
         self,
-        weights: str = "yolo11n-pose.pt",
+        weights: str = DEFAULT_YOLO_WEIGHTS,
         device: str | None = None,
         imgsz: int = 640,
         max_frames: int = 360,
         stride: int = 1,
     ):
+        # Verify BEFORE touching ultralytics: YOLO(<missing name>) would silently auto-download a model.
+        weights_path = require_weights(weights)
+
         from ultralytics import YOLO  # lazy: heavy import
 
-        self._model = YOLO(weights)
+        self._model = YOLO(str(weights_path))
         kpt_shape = getattr(self._model.model, "kpt_shape", None)
         if kpt_shape is None or list(kpt_shape) != [17, 3]:
             raise ValueError(

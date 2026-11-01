@@ -99,7 +99,13 @@ pip install -r backend/requirements.txt
 cp .env.example .env
 # Optional: Set GEMINI_API_KEY in .env (if left empty, deterministic fallback is used)
 
-# 4. Start FastAPI server
+# 4. (PRODUCTION_* modes only) Provision model weights - git-ignored, never auto-downloaded at runtime
+python scripts/provision_weights.py --check   # report status; omit --check to download what has a URL
+# YOLO-Pose (yolo11n-pose.pt) is fetched and hash-verified into ai/models/weights/ (override: YOLO_WEIGHTS).
+# The trained shot classifier (best.pt) must be supplied by the AI team:
+#   python scripts/provision_weights.py --import shot-frame-cnn-resnet18=/path/to/best.pt
+
+# 5. Start FastAPI server
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
