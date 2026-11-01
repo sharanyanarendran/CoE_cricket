@@ -1,81 +1,137 @@
 {
-  "manifest_version": "1.0.0",
-  "description": "Cricket shot taxonomy for CricLens. Shot categories are loaded dynamically. Never hardcode these in Python source.",
+  "manifest_version": "2.0.0",
+  "description": "Generated from the prepared dataset manifest. Do not hand-edit; re-run scripts/build_shot_manifest.py.",
+  "dataset": "cricshot",
   "shots": [
     {
       "shot_id": "cover_drive",
+      "dataset_label": "cover",
       "display_name": "Cover Drive",
       "execution_type": "FRONT_FOOT",
-      "description": "Elegant front-foot drive through the cover region.",
+      "description": "Front-foot drive through the covers.",
       "coverage": {
-        "sample_count": 0,
-        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
-        "minimum_confidence_threshold": 1.0
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
       },
-      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
     },
     {
-      "shot_id": "pull_shot",
+      "shot_id": "defensive",
+      "dataset_label": "defense",
+      "display_name": "Defensive Shot",
+      "execution_type": "FRONT_FOOT",
+      "description": "Straight-bat defensive block.",
+      "coverage": {
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
+      },
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
+    },
+    {
+      "shot_id": "flick",
+      "dataset_label": "flick",
+      "display_name": "Flick Shot",
+      "execution_type": "FRONT_FOOT",
+      "description": "Wristy leg-side shot.",
+      "coverage": {
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
+      },
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
+    },
+    {
+      "shot_id": "hook",
+      "dataset_label": "hook",
+      "display_name": "Hook Shot",
+      "execution_type": "BACK_FOOT",
+      "description": "Back-foot shot to a bouncer, played in front of the face.",
+      "coverage": {
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
+      },
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
+    },
+    {
+      "shot_id": "late_cut",
+      "dataset_label": "late_cut",
+      "display_name": "Late Cut",
+      "execution_type": "BACK_FOOT",
+      "description": "Delayed cut behind square on the off side.",
+      "coverage": {
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
+      },
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
+    },
+    {
+      "shot_id": "lofted_drive",
+      "dataset_label": "lofted",
+      "display_name": "Lofted Drive",
+      "execution_type": "FRONT_FOOT",
+      "description": "Aerial drive over the infield.",
+      "coverage": {
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
+      },
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
+    },
+    {
+      "shot_id": "pull",
+      "dataset_label": "pull",
       "display_name": "Pull Shot",
       "execution_type": "BACK_FOOT",
-      "description": "Back-foot attacking shot to a short-pitched delivery on leg side.",
+      "description": "Cross-bat back-foot shot to the leg side.",
       "coverage": {
-        "sample_count": 0,
-        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
-        "minimum_confidence_threshold": 1.0
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
       },
-      "provenance": "PLACEHOLDER_AWAITING_DATASET"
-    },
-    {
-      "shot_id": "forward_defensive",
-      "display_name": "Forward Defensive",
-      "execution_type": "FRONT_FOOT",
-      "description": "Defensive shot played with a straight bat on the front foot.",
-      "coverage": {
-        "sample_count": 0,
-        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
-        "minimum_confidence_threshold": 1.0
-      },
-      "provenance": "PLACEHOLDER_AWAITING_DATASET"
-    },
-    {
-      "shot_id": "straight_drive",
-      "display_name": "Straight Drive",
-      "execution_type": "FRONT_FOOT",
-      "description": "Front-foot drive hit directly down the ground.",
-      "coverage": {
-        "sample_count": 0,
-        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
-        "minimum_confidence_threshold": 1.0
-      },
-      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
     },
     {
       "shot_id": "square_cut",
+      "dataset_label": "square_cut",
       "display_name": "Square Cut",
       "execution_type": "BACK_FOOT",
-      "description": "Back-foot cut shot to a short-pitched delivery outside off stump.",
+      "description": "Horizontal-bat cut square of the wicket.",
       "coverage": {
-        "sample_count": 0,
-        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
-        "minimum_confidence_threshold": 1.0
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
       },
-      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
+    },
+    {
+      "shot_id": "straight_drive",
+      "dataset_label": "straight",
+      "display_name": "Straight Drive",
+      "execution_type": "FRONT_FOOT",
+      "description": "Front-foot drive straight down the ground.",
+      "coverage": {
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
+      },
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
     },
     {
       "shot_id": "sweep",
-      "display_name": "Sweep",
+      "dataset_label": "sweep",
+      "display_name": "Sweep Shot",
       "execution_type": "FRONT_FOOT",
-      "description": "Front-foot sweeping shot played to spin bowling.",
+      "description": "Kneeling horizontal-bat shot to spin.",
       "coverage": {
-        "sample_count": 0,
-        "coverage_status": "UNSUPPORTED_ZERO_SHOT",
-        "minimum_confidence_threshold": 1.0
+        "sample_count": 175,
+        "coverage_status": "WELL_REPRESENTED",
+        "minimum_confidence_threshold": 0.55
       },
-      "provenance": "PLACEHOLDER_AWAITING_DATASET"
+      "provenance": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)"
     }
-  ],
-  "dataset_provenance_notes": "All sample_count values are 0 until a dataset is acquired and inspected. Run scripts/inspect_dataset.py before updating coverage fields. Do not assume any particular dataset format or class distribution.",
-  "split_strategy": "PLAYER_GROUPED",
-  "split_strategy_notes": "Train/validation/test splits must be grouped by player identifier to prevent data leakage. See scripts/split_dataset_by_player.py."
+  ]
 }

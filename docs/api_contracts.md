@@ -90,17 +90,33 @@ Returns system operational status.
 Returns the dynamically loaded shot taxonomy and coverage metrics.
 - **Response**: `{ manifest_version: string, shots: [...] }`
 
-### `POST /api/v1/analyze`
+### `POST /api/v1/analysis` (Legacy alias: `POST /api/v1/analyze`)
 Multipart form upload of video file and context.
-- **Form Fields**: `video` (binary), `fps` (int), `camera_view` (string), `batsman_handedness` (string).
+- **Form Fields**: `video` (binary), `fps` (int), `camera_view` (string), `batsman_handedness` (string), `player_height_cm` (float optional), `player_weight_kg` (float optional).
 - **Status Codes**:
   - `200 OK`: Job queued successfully. Returns `{ job_id, video_id, status: "QUEUED", poll_url }`.
   - `413 Payload Too Large`: Video file exceeds 100 MB.
   - `422 Unprocessable Entity`: Invalid MIME type or missing parameters.
 
-### `GET /api/v1/jobs/{job_id}`
+### `GET /api/v1/analysis/{job_id}` (Legacy alias: `GET /api/v1/jobs/{job_id}`)
 Polls job processing progress or retrieves final result.
 - **Status Codes**:
   - `200 OK`: Returns `JobStatusResponse` with progress percentage, active stage, and `result` (when completed or abstained).
   - `404 Not Found`: Job does not exist or expired from memory.
+
+### `GET /api/v1/analysis/{job_id}/overlay`
+Returns the rendered MP4 video with COCO-17 skeleton pose overlays and angle annotations.
+- **Response**: `video/mp4` stream.
+- **Status Codes**:
+  - `200 OK`: Video stream returned.
+  - `404 Not Found`: Overlay not found or not yet generated.
+
+### `GET /api/v1/analysis/{job_id}/report`
+Returns a compact summary report formatted for mobile display.
+- **Response**: `{ job_id, status, shot, phases_count, valid_metrics, score, summary, strengths, improvements }`.
+
+### `POST /api/v1/feedback/regenerate`
+Re-runs coaching feedback generation for an existing completed assessment.
+- **Request Body**: `{ assessment: {...}, context: {...} }`
+- **Response**: `{ feedback: {...} }`
 

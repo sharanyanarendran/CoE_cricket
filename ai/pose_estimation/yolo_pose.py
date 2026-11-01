@@ -1,0 +1,240 @@
+"""
+YoloPoseEstimationService: real Ultralytics YOLO-Pose inference (COCO-17).
+
+- Verifies the checkpoint keypoint schema (kpt_shape must be [17, 3]).
+- Tracks the batsman across frames (largest-box / centre-proximity seeding, then
+  IoU + centre-distance association) so identity stays consistent.
+- Runs per-video quality control and attaches a `quality` block to the output.
+- Output conforms to contracts/pose_result.schema.json (extra keys are additive).
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+
+from ai.biomechanics.normalisation import COCO_17_NAMES
+from ai.interfaces import IPoseEstimationService
+
+logger = logging.getLogger(__name__)
+
+KEYPOINT_CONF_MIN = 0.3
+POSE_VALID_MIN_MEAN_CONF = 0.5
+CORE_JOINTS = [
+    "left_shoulder", "right_shoulder", "left_hip", "right_hip",
+    "left_knee", "right_knee", "left_ankle", "right_ankle",
+]
+
+
+def _iou(a: np.ndarray, b: np.ndarray) -> float:
+    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
+    x2, y2 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return float(inter / ua) if ua > 0 else 0.0
+
+
+class BatsmanTracker:
+    """Single-target tracker: picks the batsman at start, then follows via IoU/centre distance."""
+
+    def __init__(self):
+        self.last_box: np.ndarray | None = None
+        self.ambiguous_frames = 0
+
+    def select(self, boxes: np.ndarray, confs: np.ndarray, frame_wh: tuple[int, int]) -> int | None:
+        if len(boxes) == 0:
+            return None
+        w, h = frame_wh
+        if self.last_box is None:
+            # Seed: prefer large, central, confident person.
+            scores = []
+            for b, c in zip(boxes, confs):
+                area = (b[2] - b[0]) * (b[3] - b[1]) / (w * h)
+                cx = (b[0] + b[2]) / 2 / w
+                scores.append(area * (1.0 - abs(cx - 0.5)) * float(c))
+            order = np.argsort(scores)[::-1]
+            if len(order) > 1 and scores[order[1]] > 0.6 * scores[order[0]]:
+                self.ambiguous_frames += 1
+            idx = int(order[0])
+        else:
+            diag = float(np.hypot(w, h))
+            scores = []
+            for b in boxes:
+                iou = _iou(self.last_box, b)
+                d = float(np.hypot(
+                    (b[0] + b[2]) / 2 - (self.last_box[0] + self.last_box[2]) / 2,
+                    (b[1] + b[3]) / 2 - (self.last_box[1] + self.last_box[3]) / 2,
+                )) / diag
+                scores.append(iou - d)
+            idx = int(np.argmax(scores))
+            if scores[idx] < -0.25:  # nothing plausibly the same person
+                return None
+        self.last_box = boxes[idx].copy()
+        return idx
+
+
+class YoloPoseEstimationService(IPoseEstimationService):
+    def __init__(
+        self,
+        weights: str = "yolo11n-pose.pt",
+        device: str | None = None,
+        imgsz: int = 640,
+        max_frames: int = 360,
+        stride: int = 1,
+    ):
+        from ultralytics import YOLO  # lazy: heavy import
+
+        self._model = YOLO(weights)
+        kpt_shape = getattr(self._model.model, "kpt_shape", None)
+        if kpt_shape is None or list(kpt_shape) != [17, 3]:
+            raise ValueError(
+                f"Checkpoint '{weights}' has kpt_shape={kpt_shape}; CricLens requires COCO-17 [17, 3]."
+            )
+        self._weights = weights
+        self._device = device
+        self._imgsz = imgsz
+        self._max_frames = max_frames
+        self._stride = max(1, stride)
+
+    # ------------------------------------------------------------------
+    def estimate(self, video_path: Path | None, context: dict[str, Any]) -> dict[str, Any]:
+        if video_path is None:
+            raise ValueError("YoloPoseEstimationService requires a video path.")
+        cap = cv2.VideoCapture(str(video_path))
+        if not cap.isOpened():
+            raise ValueError(f"Cannot open video: {video_path}")
+        native_fps = cap.get(cv2.CAP_PROP_FPS) or float(context.get("fps", 30.0))
+        fps = float(native_fps if native_fps > 1 else context.get("fps", 30.0))
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+        tracker = BatsmanTracker()
+        frames: list[dict[str, Any]] = []
+        blur_scores: list[float] = []
+        brightness: list[float] = []
+        multi_person_frames = 0
+        idx = 0
+        kept = 0
+        while kept < self._max_frames:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            if idx % self._stride != 0:
+                idx += 1
+                continue
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            blur_scores.append(float(cv2.Laplacian(gray, cv2.CV_64F).var()))
+            brightness.append(float(gray.mean()))
+
+            res = self._model.predict(frame, imgsz=self._imgsz, verbose=False, device=self._device)[0]
+            frames.append(self._frame_record(res, idx, fps, width, height, tracker))
+            if res.boxes is not None and len(res.boxes) > 1:
+                multi_person_frames += 1
+            idx += 1
+            kept += 1
+        cap.release()
+
+        quality = self._quality_control(
+            frames, blur_scores, brightness, multi_person_frames, tracker.ambiguous_frames, width, height, fps
+        )
+        return {
+            "keypoint_schema": "COCO_17",
+            "keypoint_names": COCO_17_NAMES,
+            "frames": frames,
+            "inference_mode": context.get("inference_mode", "PRODUCTION_LOCAL"),
+            "model_weights": self._weights,
+            "frame_width": width,
+            "frame_height": height,
+            "fps": fps,
+            "quality": quality,
+        }
+
+    # ------------------------------------------------------------------
+    def _frame_record(self, res, idx: int, fps: float, w: int, h: int, tracker: BatsmanTracker) -> dict:
+        ts = round(idx / fps * 1000.0, 2)
+        empty = {
+            "frame_index": idx,
+            "timestamp_ms": ts,
+            "pose_confidence": 0.0,
+            "pose_valid": False,
+            "keypoints": [
+                {"name": n, "x_norm": 0.0, "y_norm": 0.0, "confidence": 0.0, "occluded": True}
+                for n in COCO_17_NAMES
+            ],
+        }
+        if res.boxes is None or res.keypoints is None or len(res.boxes) == 0:
+            return empty
+        boxes = res.boxes.xyxy.cpu().numpy()
+        confs = res.boxes.conf.cpu().numpy()
+        sel = tracker.select(boxes, confs, (w, h))
+        if sel is None:
+            return empty
+        kp = res.keypoints.data.cpu().numpy()[sel]  # (17, 3) pixel x,y,conf
+        kps = []
+        for name, (x, y, c) in zip(COCO_17_NAMES, kp):
+            visible = c >= KEYPOINT_CONF_MIN
+            kps.append({
+                "name": name,
+                "x_norm": float(np.clip(x / w, 0.0, 1.0)),
+                "y_norm": float(np.clip(y / h, 0.0, 1.0)),
+                "confidence": float(np.clip(c, 0.0, 1.0)),
+                "occluded": bool(not visible),
+            })
+        mean_conf = float(np.mean([k["confidence"] for k in kps]))
+        core_ok = all(
+            next(k for k in kps if k["name"] == j)["confidence"] >= KEYPOINT_CONF_MIN for j in CORE_JOINTS
+        )
+        return {
+            "frame_index": idx,
+            "timestamp_ms": ts,
+            "pose_confidence": round(mean_conf, 4),
+            "pose_valid": bool(mean_conf >= POSE_VALID_MIN_MEAN_CONF and core_ok),
+            "keypoints": kps,
+            "bbox_norm": [float(boxes[sel][0] / w), float(boxes[sel][1] / h),
+                          float(boxes[sel][2] / w), float(boxes[sel][3] / h)],
+        }
+
+    @staticmethod
+    def _quality_control(frames, blur, bright, multi_frames, ambiguous, w, h, fps) -> dict[str, Any]:
+        n = max(len(frames), 1)
+        valid_ratio = sum(1 for f in frames if f["pose_valid"]) / n
+        mean_conf = float(np.mean([f["pose_confidence"] for f in frames])) if frames else 0.0
+        missing_core = float(np.mean([
+            1.0 - np.mean([
+                next(k for k in f["keypoints"] if k["name"] == j)["confidence"] >= KEYPOINT_CONF_MIN
+                for j in CORE_JOINTS
+            ]) for f in frames
+        ])) if frames else 1.0
+        median_blur = float(np.median(blur)) if blur else 0.0
+        median_bright = float(np.median(bright)) if bright else 0.0
+        flags: list[str] = []
+        if valid_ratio < 0.5:
+            flags.append("LOW_POSE_CONFIDENCE")
+        if missing_core > 0.35:
+            flags.append("MISSING_IMPORTANT_JOINTS")
+        if median_blur < 40.0:
+            flags.append("SEVERE_MOTION_BLUR_OR_LOW_DETAIL")
+        if median_bright < 40.0 or median_bright > 225.0:
+            flags.append("POOR_LIGHTING")
+        if multi_frames / n > 0.5 and ambiguous / n > 0.2:
+            flags.append("MULTIPLE_AMBIGUOUS_BATSMEN")
+        if min(w, h) < 360:
+            flags.append("LOW_RESOLUTION")
+        if len(frames) < 10:
+            flags.append("VIDEO_TOO_SHORT")
+        return {
+            "valid_pose_ratio": round(valid_ratio, 4),
+            "mean_pose_confidence": round(mean_conf, 4),
+            "missing_core_joint_ratio": round(missing_core, 4),
+            "median_laplacian_variance": round(median_blur, 2),
+            "median_brightness": round(median_bright, 2),
+            "multi_person_frame_ratio": round(multi_frames / n, 4),
+            "flags": flags,
+            "usable": not any(f in flags for f in (
+                "LOW_POSE_CONFIDENCE", "MISSING_IMPORTANT_JOINTS", "VIDEO_TOO_SHORT",
+            )),
+        }

@@ -1,68 +1,291 @@
 {
-  "rules_version": "v1.0.0",
+  "rules_version": "v1.1.0",
   "validation_warning": "ALL RULES IN THIS FILE ARE UNVALIDATED PLACEHOLDERS. Threshold values have NOT been reviewed by a qualified cricket coach and are NOT supported by peer-reviewed biomechanical evidence. They must not be used for authoritative coaching assessment until formally reviewed.",
   "rules": [
     {
-      "rule_id": "front_elbow_angle_at_execution",
-      "display_name": "Front Elbow Angle at Execution",
-      "description": "Apparent 2D angle at the front elbow joint in the image plane at the moment of shot execution.",
+      "rule_id": "front_knee_flexion__STRIDE",
+      "metric_id": "front_knee_flexion__STRIDE",
+      "display_name": "Front Knee Angle during Stride",
+      "description": "front_knee_flexion measured in phase STRIDE (2D image plane).",
       "dimensionality_class": "MEASURABLE_2D",
-      "applicable_shots": ["cover_drive", "straight_drive", "forward_defensive"],
-      "applicable_handedness": ["RIGHT", "LEFT"],
-      "keypoints_required": ["left_shoulder", "left_elbow", "left_wrist"],
-      "right_handed_keypoints": ["left_shoulder", "left_elbow", "left_wrist"],
-      "left_handed_keypoints": ["right_shoulder", "right_elbow", "right_wrist"],
-      "phase_measured": "SHOT_EXECUTION",
-      "expected_range": {
-        "min_degrees": 80,
-        "max_degrees": 140,
-        "validation_status": "UNVALIDATED_PLACEHOLDER"
-      },
-      "validation_status": "UNVALIDATED_PLACEHOLDER",
-      "source_reference": "No validated source. Placeholder values used for system development only.",
-      "evidence_notes": "Range of 80-140 degrees is an initial estimate. Requires review by qualified cricket coach and ideally corroboration from biomechanical literature.",
-      "last_reviewed_by": null,
-      "last_reviewed_at": null
-    },
-    {
-      "rule_id": "head_position_vertical_alignment",
-      "display_name": "Head Vertical Alignment Over Front Foot",
-      "description": "Normalized horizontal offset between head (nose keypoint) and front ankle in the image plane at shot execution.",
-      "dimensionality_class": "MEASURABLE_2D",
-      "applicable_shots": ["cover_drive", "forward_defensive", "straight_drive"],
-      "applicable_handedness": ["RIGHT", "LEFT"],
-      "keypoints_required": ["nose", "left_ankle", "right_ankle"],
-      "phase_measured": "SHOT_EXECUTION",
-      "expected_range": {
-        "min_ratio": -0.15,
-        "max_ratio": 0.15,
-        "normalization": "TORSO_HEIGHT",
-        "validation_status": "UNVALIDATED_PLACEHOLDER"
-      },
-      "validation_status": "UNVALIDATED_PLACEHOLDER",
-      "source_reference": "No validated source. Placeholder values used for system development only.",
-      "evidence_notes": "Alignment of head over front foot is commonly cited in coaching literature but specific thresholds are not established in peer-reviewed biomechanics.",
-      "last_reviewed_by": null,
-      "last_reviewed_at": null
-    },
-    {
-      "rule_id": "front_knee_flexion_at_stride",
-      "display_name": "Front Knee Flexion at Stride",
-      "description": "Apparent 2D angle at the front knee joint at the stride phase.",
-      "dimensionality_class": "MEASURABLE_2D",
-      "applicable_shots": ["cover_drive", "straight_drive", "forward_defensive"],
-      "applicable_handedness": ["RIGHT", "LEFT"],
-      "right_handed_keypoints": ["left_hip", "left_knee", "left_ankle"],
-      "left_handed_keypoints": ["right_hip", "right_knee", "right_ankle"],
+      "applicable_shots": [
+        "cover_drive",
+        "straight_drive",
+        "defensive",
+        "flick",
+        "lofted_drive"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
       "phase_measured": "STRIDE",
       "expected_range": {
-        "min_degrees": 130,
-        "max_degrees": 170,
+        "min_degrees": 110,
+        "max_degrees": 178,
         "validation_status": "UNVALIDATED_PLACEHOLDER"
       },
+      "confidence_requirement": 0.5,
       "validation_status": "UNVALIDATED_PLACEHOLDER",
-      "source_reference": "No validated source. Placeholder values used for system development only.",
-      "evidence_notes": "Placeholder range. Knee angle varies with foot placement style and batter height. Requires coach and biomechanics review.",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Let the front knee bend and absorb weight as you step into the shot.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "front_elbow_angle__SHOT_EXECUTION",
+      "metric_id": "front_elbow_angle__SHOT_EXECUTION",
+      "display_name": "Front Elbow Angle at Execution",
+      "description": "front_elbow_angle measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "cover_drive",
+        "straight_drive",
+        "defensive",
+        "flick",
+        "lofted_drive"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_degrees": 90,
+        "max_degrees": 178,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Lead with the front elbow and extend the arms through the line of the ball.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "head_offset_front_ankle__SHOT_EXECUTION",
+      "metric_id": "head_offset_front_ankle__SHOT_EXECUTION",
+      "display_name": "Head Position over Front Foot",
+      "description": "head_offset_front_ankle measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "cover_drive",
+        "straight_drive",
+        "defensive",
+        "flick",
+        "lofted_drive"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_ratio": -0.4,
+        "max_ratio": 0.4,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Keep your head still and over the front foot at the point of contact.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "trunk_inclination__SHOT_EXECUTION",
+      "metric_id": "trunk_inclination__SHOT_EXECUTION",
+      "display_name": "Trunk Lean at Execution",
+      "description": "trunk_inclination measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "cover_drive",
+        "straight_drive",
+        "defensive",
+        "flick",
+        "lofted_drive",
+        "pull",
+        "hook",
+        "square_cut",
+        "late_cut"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_degrees": 0,
+        "max_degrees": 40,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Stay balanced; avoid falling away or over-leaning at execution.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "balance_offset__SHOT_EXECUTION",
+      "metric_id": "balance_offset__SHOT_EXECUTION",
+      "display_name": "Balance (Hip Centre vs Base)",
+      "description": "balance_offset measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "cover_drive",
+        "straight_drive",
+        "defensive",
+        "flick",
+        "lofted_drive",
+        "pull",
+        "hook",
+        "square_cut",
+        "late_cut",
+        "sweep"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_ratio": -0.6,
+        "max_ratio": 0.6,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Keep your weight centred over your base through the shot.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "head_offset_hip__SHOT_EXECUTION",
+      "metric_id": "head_offset_hip__SHOT_EXECUTION",
+      "display_name": "Head Position over Hips",
+      "description": "head_offset_hip measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "pull",
+        "hook",
+        "square_cut",
+        "late_cut"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_ratio": -0.45,
+        "max_ratio": 0.45,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Keep the head steady and stacked over the body on back-foot shots.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "front_elbow_angle__SHOT_EXECUTION#back",
+      "metric_id": "front_elbow_angle__SHOT_EXECUTION",
+      "display_name": "Front Elbow Angle at Execution (back-foot)",
+      "description": "front_elbow_angle measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "pull",
+        "hook",
+        "square_cut",
+        "late_cut"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_degrees": 60,
+        "max_degrees": 178,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Keep the elbow high and controlled through the hitting zone.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "trunk_inclination__SHOT_EXECUTION#sweep",
+      "metric_id": "trunk_inclination__SHOT_EXECUTION",
+      "display_name": "Trunk Lean at Execution (sweep)",
+      "description": "trunk_inclination measured in phase SHOT_EXECUTION (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "sweep"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "SHOT_EXECUTION",
+      "expected_range": {
+        "min_degrees": 0,
+        "max_degrees": 70,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Lean into the sweep with control; keep the head over the front knee.",
+      "last_reviewed_by": null,
+      "last_reviewed_at": null
+    },
+    {
+      "rule_id": "base_width_ratio__STANCE",
+      "metric_id": "base_width_ratio__STANCE",
+      "display_name": "Stance Base Width / Leg Length",
+      "description": "base_width_ratio measured in phase STANCE (2D image plane).",
+      "dimensionality_class": "MEASURABLE_2D",
+      "applicable_shots": [
+        "cover_drive",
+        "straight_drive",
+        "defensive",
+        "flick",
+        "lofted_drive",
+        "pull",
+        "hook",
+        "square_cut",
+        "late_cut",
+        "sweep"
+      ],
+      "applicable_handedness": [
+        "RIGHT",
+        "LEFT"
+      ],
+      "phase_measured": "STANCE",
+      "expected_range": {
+        "min_ratio": 0.1,
+        "max_ratio": 1.0,
+        "validation_status": "UNVALIDATED_PLACEHOLDER"
+      },
+      "confidence_requirement": 0.5,
+      "validation_status": "UNVALIDATED_PLACEHOLDER",
+      "source_reference": "No validated source. Permissive placeholder for system development; requires coach review.",
+      "evidence_notes": "Permissive placeholder range; not a coach-approved ideal.",
+      "coaching_hint": "Set a stable, balanced stance, roughly shoulder-width.",
       "last_reviewed_by": null,
       "last_reviewed_at": null
     }

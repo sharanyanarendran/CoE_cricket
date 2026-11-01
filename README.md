@@ -156,9 +156,21 @@ cd mobile && npx tsc --noEmit
 
 ---
 
-## 5. Security & Invariant Disclosures
+## 5. Documentation & Technical Reports
+
+- **System Architecture**: [docs/architecture.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/architecture.md)
+- **API Contracts Specification**: [docs/api_contracts.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/api_contracts.md)
+- **Known Limitations & Biomechanical Disclosures**: [docs/known_limitations.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/known_limitations.md)
+- **Xcode iOS Build & Deployment Guide**: [docs/xcode_build_guide.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/xcode_build_guide.md)
+- **Shot Recognition Model Performance Report**: [docs/model_performance_report.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/model_performance_report.md)
+- **Dataset Inspection Report**: [docs/dataset_inspection_report.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/dataset_inspection_report.md)
+
+---
+
+## 6. Security & Invariant Disclosures
 
 1. **Gemini API Key Confidentiality**: The `GEMINI_API_KEY` exists exclusively in backend server memory. It is never transmitted to or bundled with the mobile client.
-2. **In-Memory Job Manager Limitations**: The current `InMemoryJobManager` is single-node and volatile. Server restarts clear job history. Refer to `docs/architecture.md` for the production Celery + Redis + PostgreSQL migration roadmap.
+2. **In-Memory Job Manager Limitations**: The current `InMemoryJobManager` is single-node and volatile. Server restarts clear job history. Refer to [docs/architecture.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/architecture.md) for the production Celery + Redis + PostgreSQL migration roadmap.
 3. **Technique Threshold Status**: Joint angles in `configs/technique_rules.v1.json` are initial placeholders and must not be used as clinical or authoritative coaching standards until reviewed by an accredited cricket coach.
+4. **2D Single-Camera Kinematics**: Measurements represent 2D projections onto the image plane. Bat face azimuth and out-of-plane rotations require 3D optical tracking or IMU sensors. Refer to [docs/known_limitations.md](file:///Users/saiabhiram/Developer/AI-ML/CoE_cricket/docs/known_limitations.md).
 

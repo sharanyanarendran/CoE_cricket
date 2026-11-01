@@ -25,6 +25,11 @@ data/processed/*
 !data/processed/.gitkeep
 data/annotations/*
 !data/annotations/.gitkeep
+data/results/
+
+# Training runs & TensorBoard logs
+runs/
+*.tfevents.*
 
 # Python Artifacts & Virtual Environments
 __pycache__/

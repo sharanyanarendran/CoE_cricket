@@ -1,0 +1,38 @@
+{
+  "name": "cricshot",
+  "classes": [
+    "cover",
+    "defense",
+    "flick",
+    "hook",
+    "late_cut",
+    "lofted",
+    "pull",
+    "square_cut",
+    "straight",
+    "sweep"
+  ],
+  "num_frames": 16,
+  "frame_size": 160,
+  "samples_csv": "/Users/saiabhiram/Developer/AI-ML/CoE_cricket/data/processed/cricshot/samples.csv",
+  "license": "apache-2.0 (Hugging Face rokmr/cricket-shot; derived from CricShot10)",
+  "seed": 42,
+  "counts": {
+    "train": 1210,
+    "val": 270,
+    "test": 270
+  },
+  "per_class": {
+    "cover": 175,
+    "defense": 175,
+    "flick": 175,
+    "hook": 175,
+    "late_cut": 175,
+    "lofted": 175,
+    "pull": 175,
+    "square_cut": 175,
+    "straight": 175,
+    "sweep": 175
+  },
+  "provenance_note": "No player/video ids shipped; group_id = near-duplicate cluster (best effort)."
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Maps raw dataset folder labels to CricLens product shot ids. Editable; not model code.",
+  "labels": {
+    "cover":      {"shot_id": "cover_drive",   "display_name": "Cover Drive",   "execution_type": "FRONT_FOOT", "description": "Front-foot drive through the covers."},
+    "defense":    {"shot_id": "defensive",     "display_name": "Defensive Shot","execution_type": "FRONT_FOOT", "description": "Straight-bat defensive block."},
+    "flick":      {"shot_id": "flick",         "display_name": "Flick Shot",    "execution_type": "FRONT_FOOT", "description": "Wristy leg-side shot."},
+    "hook":       {"shot_id": "hook",          "display_name": "Hook Shot",     "execution_type": "BACK_FOOT",  "description": "Back-foot shot to a bouncer, played in front of the face."},
+    "late_cut":   {"shot_id": "late_cut",      "display_name": "Late Cut",      "execution_type": "BACK_FOOT",  "description": "Delayed cut behind square on the off side."},
+    "lofted":     {"shot_id": "lofted_drive",  "display_name": "Lofted Drive",  "execution_type": "FRONT_FOOT", "description": "Aerial drive over the infield."},
+    "pull":       {"shot_id": "pull",          "display_name": "Pull Shot",     "execution_type": "BACK_FOOT",  "description": "Cross-bat back-foot shot to the leg side."},
+    "square_cut": {"shot_id": "square_cut",    "display_name": "Square Cut",    "execution_type": "BACK_FOOT",  "description": "Horizontal-bat cut square of the wicket."},
+    "straight":   {"shot_id": "straight_drive","display_name": "Straight Drive","execution_type": "FRONT_FOOT", "description": "Front-foot drive straight down the ground."},
+    "sweep":      {"shot_id": "sweep",         "display_name": "Sweep Shot",    "execution_type": "FRONT_FOOT", "description": "Kneeling horizontal-bat shot to spin."}
+  }
+}

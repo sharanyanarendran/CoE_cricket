@@ -28,8 +28,23 @@ class Settings(BaseSettings):
 
     # Gemini API — server-side only. Never sent to mobile client.
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-1.5-flash"
+    gemini_model: str = "gemini-2.5-flash"
     gemini_timeout_seconds: float = 30.0
+
+    # Real inference
+    ai_device: str | None = None  # None = auto (cuda > mps > cpu)
+    yolo_weights: str = "yolo11n-pose.pt"
+    pose_max_frames: int = 360
+    pose_imgsz: int = 640
+    shot_abstain_threshold: float | None = None  # None = per-shot manifest threshold
+    results_dir: str = "data/results"
+    results_ttl_hours: int = 24
+    pipeline_timeout_seconds: float = 300.0
+
+    # Security / privacy
+    api_key: str | None = None  # if set, clients must send X-API-Key
+    rate_limit_per_minute: int = 30
+    require_consent: bool = True
 
     # Job Management
     job_ttl_minutes: int = 60

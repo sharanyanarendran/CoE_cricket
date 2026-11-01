@@ -1,0 +1,11 @@
+{
+  "checkpoint": "frame_cnn_resnet18/best.pt",
+  "version": "frame_cnn_resnet18-2026-11-01",
+  "promoted_at": "2026-11-01T11:10:10",
+  "metrics": {
+    "val_macro_f1": 0.7222370965610633,
+    "test_macro_f1": 0.7488605039575773,
+    "test_accuracy": 0.762962962962963,
+    "test_top3": 0.9518518518518518
+  }
+}

@@ -5,11 +5,17 @@ Pair B ownership.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import shutil
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from backend.app.core.config import get_settings
 from backend.app.core.logging import configure_logging
@@ -19,6 +25,22 @@ from backend.app.services.pipeline_orchestrator import AnalysisPipelineOrchestra
 from backend.app.api.v1 import health, analysis, manifest
 
 logger = logging.getLogger(__name__)
+
+
+async def _cleanup_loop(app: FastAPI, settings) -> None:
+    """Periodically delete stored results/overlays older than RESULTS_TTL_HOURS and evict expired jobs."""
+    while True:
+        try:
+            await app.state.job_manager.evict_expired_jobs()
+            root = Path(settings.results_dir)
+            if root.exists():
+                cutoff = time.time() - settings.results_ttl_hours * 3600
+                for d in root.iterdir():
+                    if d.is_dir() and d.stat().st_mtime < cutoff:
+                        shutil.rmtree(d, ignore_errors=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("cleanup error: %r", exc)
+        await asyncio.sleep(600)
 
 
 @asynccontextmanager
@@ -33,6 +55,7 @@ async def lifespan(app: FastAPI):
     app.state.gemini_service = GeminiFeedbackService(
         api_key=settings.gemini_api_key,
         model=settings.gemini_model,
+        timeout_seconds=settings.gemini_timeout_seconds,
     )
     app.state.orchestrator = AnalysisPipelineOrchestrator(
         job_manager=app.state.job_manager,
@@ -40,7 +63,9 @@ async def lifespan(app: FastAPI):
         settings=settings,
     )
 
+    cleanup = asyncio.create_task(_cleanup_loop(app, settings))
     yield
+    cleanup.cancel()
 
     logger.info("CricLens API shutting down.")
 
@@ -53,6 +78,23 @@ def create_app() -> FastAPI:
         description="Cricket batting analysis API. Production architecture with typed contracts.",
         lifespan=lifespan,
     )
+
+    hits: dict[str, deque] = defaultdict(deque)
+
+    @app.middleware("http")
+    async def rate_limit(request: Request, call_next):
+        """Sliding-window limit per client IP on upload endpoints."""
+        if request.method == "POST" and request.url.path.startswith("/api/v1/analy") and settings.rate_limit_per_minute > 0:
+            ip = request.client.host if request.client else "unknown"
+            now = time.monotonic()
+            q = hits[ip]
+            while q and now - q[0] > 60:
+                q.popleft()
+            if len(q) >= settings.rate_limit_per_minute:
+                return JSONResponse({"detail": "Rate limit exceeded. Try again shortly."}, status_code=429,
+                                    headers={"Retry-After": "30"})
+            q.append(now)
+        return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,
