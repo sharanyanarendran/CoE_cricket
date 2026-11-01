@@ -12,6 +12,7 @@
 *.safetensors
 data/models/
 ai/models/weights/
+!ai/shot_recognition/models/**/best.pt
 
 # Raw & Processed Videos and Datasets (Never commit media)
 *.mp4
