@@ -23,7 +23,7 @@ from backend.app.core.config import Settings, get_settings
 from backend.app.schemas.analysis import AnalysisSubmitResponse
 from backend.app.schemas.jobs import JobStatusResponse
 from backend.app.services.job_manager import InMemoryJobManager
-from backend.app.services.pipeline_orchestrator import AnalysisPipelineOrchestrator, overlay_path, result_path
+from backend.app.services.pipeline_orchestrator import AnalysisPipelineOrchestrator, overlay_path, result_path, source_path
 from backend.app.services.video_validator import VideoValidationError, VideoValidator, temp_video_file
 
 router = APIRouter()
@@ -136,10 +136,18 @@ async def submit_analysis(
     fps: int = Form(default=60),
     camera_view: str = Form(default="UNSPECIFIED"),
     batsman_handedness: str = Form(default="UNKNOWN"),
+    player_id: str | None = Form(default=None, max_length=64),
     device_model: str | None = Form(default=None),
     settings: Settings = Depends(get_settings),
 ):
-    ctx = {"batsman_handedness": batsman_handedness, "camera_view": camera_view, "fps": fps, "device_model": device_model}
+    norm_player = player_id.strip() if (player_id and player_id.strip()) else None
+    ctx = {
+        "batsman_handedness": batsman_handedness,
+        "camera_view": camera_view,
+        "fps": fps,
+        "player_id": norm_player,
+        "device_model": device_model,
+    }
     return await _submit(request, background_tasks, video, settings, ctx)
 
 
@@ -188,6 +196,79 @@ async def get_overlay(job_id: str, settings: Settings = Depends(get_settings)):
     if not p.exists():
         raise HTTPException(status_code=404, detail="Overlay not available for this analysis.")
     return FileResponse(p, media_type="video/mp4", filename=f"criclens_{job_id}.mp4")
+
+
+@router.get("/analysis/{job_id}/video", tags=["Analysis"], dependencies=[Depends(require_api_key)])
+async def get_source_video(job_id: str, request: Request, settings: Settings = Depends(get_settings)):
+    """Serve the original uploaded video with HTTP byte-range support for efficient seeking.
+
+    Returns 206 Partial Content for Range requests, 200 for full requests,
+    and 404 if the video was not retained (RETAIN_UPLOADED_VIDEO=False).
+    """
+    if not _safe_id(job_id):
+        raise HTTPException(status_code=404, detail="Not found.")
+    p = source_path(settings, job_id)
+    if not p.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Source video not available. It may not have been retained or the job has expired."
+        )
+
+    file_size = p.stat().st_size
+    range_header = request.headers.get("range")
+
+    if range_header:
+        # Parse byte range: "bytes=start-end"
+        import re
+        from starlette.responses import StreamingResponse
+
+        m = re.match(r"bytes=(?:(\d+)-(\d*)|-(\d+))$", range_header.strip())
+        if not m:
+            raise HTTPException(status_code=416, detail="Invalid Range header.")
+        if m.group(3) is not None:
+            suffix = int(m.group(3))
+            start = max(0, file_size - suffix)
+            end = file_size - 1
+        else:
+            start = int(m.group(1))
+            end = int(m.group(2)) if m.group(2) else file_size - 1
+            end = min(end, file_size - 1)
+        if start > end or start >= file_size:
+            raise HTTPException(
+                status_code=416,
+                detail=f"Range Not Satisfiable. File size: {file_size} bytes."
+            )
+        chunk_size = end - start + 1
+
+        def _iter_file(path: Path, s: int, length: int, buf: int = 65536):
+            with open(path, "rb") as fh:
+                fh.seek(s)
+                remaining = length
+                while remaining > 0:
+                    data = fh.read(min(buf, remaining))
+                    if not data:
+                        break
+                    remaining -= len(data)
+                    yield data
+
+        return StreamingResponse(
+            _iter_file(p, start, chunk_size),
+            status_code=206,
+            media_type="video/mp4",
+            headers={
+                "Content-Range": f"bytes {start}-{end}/{file_size}",
+                "Content-Length": str(chunk_size),
+                "Accept-Ranges": "bytes",
+                "Cache-Control": "no-cache",
+            },
+        )
+
+    # Full file response
+    return FileResponse(
+        p,
+        media_type="video/mp4",
+        headers={"Accept-Ranges": "bytes", "Content-Length": str(file_size)},
+    )
 
 
 @router.get("/analysis/{job_id}/report", tags=["Analysis"], dependencies=[Depends(require_api_key)])

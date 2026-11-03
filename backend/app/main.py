@@ -22,9 +22,42 @@ from backend.app.core.logging import configure_logging
 from backend.app.services.job_manager import InMemoryJobManager
 from backend.app.services.gemini_feedback_service import GeminiFeedbackService
 from backend.app.services.pipeline_orchestrator import AnalysisPipelineOrchestrator
-from backend.app.api.v1 import health, analysis, manifest
+from backend.app.api.v1 import health, analysis, manifest, history
+from backend.app.services.history_service import HistoryService
 
 logger = logging.getLogger(__name__)
+
+
+def sweep_expired_results(results_dir: str | Path, results_ttl_hours: int = 24, video_retention_days: int = 7) -> list[str]:
+    """Sweeps results directory applying video retention lifecycle rules.
+
+    - Directories with a source.mp4: retained for video_retention_days (default 7 days).
+    - Directories without source.mp4: deleted after results_ttl_hours (default 24 hours).
+    Returns list of removed directory names.
+    """
+    removed = []
+    root = Path(results_dir)
+    if not root.exists():
+        return removed
+    now = time.time()
+    result_cutoff = now - results_ttl_hours * 3600
+    video_retention_cutoff = now - video_retention_days * 86400
+    for d in root.iterdir():
+        if not d.is_dir():
+            continue
+        dir_mtime = d.stat().st_mtime
+        source_vid = d / "source.mp4"
+        if source_vid.exists():
+            # Source video is retained — only delete if the full video retention window has elapsed
+            if dir_mtime < video_retention_cutoff:
+                shutil.rmtree(d, ignore_errors=True)
+                removed.append(d.name)
+                logger.info("Cleanup: removed retained job dir %s (past video_retention_days)", d.name)
+        elif dir_mtime < result_cutoff:
+            # No video retained — apply standard results TTL
+            shutil.rmtree(d, ignore_errors=True)
+            removed.append(d.name)
+    return removed
 
 
 async def _cleanup_loop(app: FastAPI, settings) -> None:
@@ -32,15 +65,14 @@ async def _cleanup_loop(app: FastAPI, settings) -> None:
     while True:
         try:
             await app.state.job_manager.evict_expired_jobs()
-            root = Path(settings.results_dir)
-            if root.exists():
-                cutoff = time.time() - settings.results_ttl_hours * 3600
-                for d in root.iterdir():
-                    if d.is_dir() and d.stat().st_mtime < cutoff:
-                        shutil.rmtree(d, ignore_errors=True)
+            sweep_expired_results(
+                settings.results_dir,
+                results_ttl_hours=settings.results_ttl_hours,
+                video_retention_days=getattr(settings, "video_retention_days", 7),
+            )
         except Exception as exc:  # noqa: BLE001
             logger.warning("cleanup error: %r", exc)
-        await asyncio.sleep(600)
+        await asyncio.sleep(getattr(settings, "cleanup_interval_seconds", 600))
 
 
 @asynccontextmanager
@@ -57,10 +89,15 @@ async def lifespan(app: FastAPI):
         model=settings.gemini_model,
         timeout_seconds=settings.gemini_timeout_seconds,
     )
+    app.state.history_service = None
+    if getattr(settings, "history_enabled", True):
+        app.state.history_service = HistoryService(db_path=settings.history_db_path)
+
     app.state.orchestrator = AnalysisPipelineOrchestrator(
         job_manager=app.state.job_manager,
         gemini_service=app.state.gemini_service,
         settings=settings,
+        history_service=app.state.history_service,
     )
 
     cleanup = asyncio.create_task(_cleanup_loop(app, settings))
@@ -108,6 +145,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=prefix)
     app.include_router(analysis.router, prefix=prefix)
     app.include_router(manifest.router, prefix=prefix)
+    app.include_router(history.router, prefix=prefix)
 
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():

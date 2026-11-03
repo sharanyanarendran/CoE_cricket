@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/history_list.schema.json",
+  "title": "HistoryList",
+  "version": "1.0.0",
+  "description": "Paginated collection of historical batting sessions.",
+  "type": "object",
+  "required": ["items", "total", "limit", "offset"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": { "$ref": "session.schema.json" }
+    },
+    "total": { "type": "integer", "minimum": 0 },
+    "limit": { "type": "integer", "minimum": 1 },
+    "offset": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -18,6 +18,7 @@ class AnalysisRequest(BaseModel):
         "SIDE_ON_OFF_SIDE", "SIDE_ON_LEG_SIDE", "FRONT_ON", "OBLIQUE_45", "UNSPECIFIED"
     ] = "UNSPECIFIED"
     batsman_handedness: Literal["RIGHT", "LEFT", "UNKNOWN"] = "UNKNOWN"
+    player_id: str | None = None
     device_model: str | None = None
 
 

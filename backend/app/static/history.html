@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CricLens — Historical Performance Tracking & Comparison</title>
+  <meta name="description" content="Longitudinal cricket stroke analysis, metric trend charts, and side-by-side session comparisons powered by offline Chart.js and SQLite.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Bundled local Chart.js (Zero CDN dependency for offline reliability) -->
+  <script src="/vendor/chart.umd.min.js"></script>
+  <script src="/history_view.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: rgba(15, 23, 42, 0.75);
+      --bg-card-hover: rgba(30, 41, 59, 0.75);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(16, 185, 129, 0.5);
+      --accent-emerald: #10b981;
+      --accent-emerald-glow: rgba(16, 185, 129, 0.25);
+      --accent-sky: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-display: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.06) 0px, transparent 50%);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(12px);
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+    .brand-icon {
+      font-size: 24px;
+      filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 50%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      margin-left: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.2s ease;
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .nav-btn.primary {
+      color: var(--accent-emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px 60px;
+      width: 100%;
+    }
+
+    .hero-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .hero-title h1 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffffff 40%, #a7f3d0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-title p {
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 680px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      margin-bottom: 24px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Filters Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .filter-select {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .filter-select:focus {
+      outline: none;
+      border-color: var(--accent-emerald);
+    }
+
+    /* Charts Section */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 900px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chart-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chart-container {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+
+    /* Table Styles */
+    .table-container {
+      overflow-x: auto;
+    }
+    .sessions-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    .sessions-table th {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sessions-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+    }
+    .sessions-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    /* Comparison Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: var(--radius-lg);
+      max-width: 960px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 14px;
+    }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .close-btn:hover { color: #fff; }
+
+    .coaching-disclaimer {
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(245, 158, 11, 0.08);
+      border-left: 3px solid var(--accent-amber);
+      padding: 10px 14px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-top: 18px;
+      line-height: 1.5;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(9, 13, 22, 0.85);
+      padding: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header>
+    <a href="/" class="brand">
+      <div class="brand-icon">🏏</div>
+      <div>
+        <span class="brand-title">CricLens</span>
+        <span class="brand-tag">Analytics</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <a href="/" class="nav-btn">← Back to Studio</a>
+      <button class="nav-btn primary" id="btnReconcile" title="Reconcile database from stored results on disk">
+        <span>🔄</span> Reconcile Database
+      </button>
+      <a href="/docs" target="_blank" class="nav-btn">API Docs</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Header -->
+    <div class="hero-section">
+      <div class="hero-title">
+        <h1>Historical Performance Tracking</h1>
+        <p>Analyze longitudinal biomechanical metrics over time, inspect shot type distributions, and evaluate side-by-side session comparisons.</p>
+      </div>
+    </div>
+
+    <!-- Stats Overview Cards -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-label">Total Sessions</span>
+        <span class="stat-value" id="statTotalSessions">--</span>
+        <span class="stat-sub" id="statRecognized">-- recognized shots</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Technique Pass Rate</span>
+        <span class="stat-value" id="statPassRate" style="color:var(--accent-emerald);">--%</span>
+        <span class="stat-sub" id="statChecks">-- total checks</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Top Shot Executed</span>
+        <span class="stat-value" id="statTopShot" style="font-size:22px; color:var(--accent-sky);">--</span>
+        <span class="stat-sub" id="statTopShotCount">-- sessions</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Active Players</span>
+        <span class="stat-value" id="statUniquePlayers">--</span>
+        <span class="stat-sub">Isolated performance profiles</span>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label class="filter-label" for="selectPlayer">Player Profile:</label>
+        <select id="selectPlayer" class="filter-select">
+          <option value="">All Players</option>
+          <option value="unassigned">Unassigned Sessions</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="selectShot">Shot Filter:</label>
+        <select id="selectShot" class="filter-select">
+          <option value="">All Shots</option>
+        </select>
+      </div>
+      <div style="margin-left: auto; font-size: 12px; color: var(--text-dim);" id="filterStatus">
+        Loading sessions...
+      </div>
+    </div>
+
+    <!-- Visual Analytics: Trend Chart & Shot Distribution -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="chart-card-header">
+          <div class="chart-title">
+            <span>📈</span> Biomechanical Metric Trend
+          </div>
+          <div class="filter-group">
+            <select id="selectMetric" class="filter-select">
+              <option value="front_knee_flexion__STRIDE">Front Knee Flexion (Stride)</option>
+              <option value="front_elbow_angle__SHOT_EXECUTION">Front Elbow Angle (Execution)</option>
+              <option value="trunk_inclination__SHOT_EXECUTION">Trunk Lean (Execution)</option>
+              <option value="balance_offset__SHOT_EXECUTION">Balance Offset (Execution)</option>
+              <option value="base_width_ratio__STANCE">Base Width Ratio (Stance)</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-container" id="trendsChartContainer">
+          <canvas id="trendsChart"></canvas>
+          <div id="trendsEmptyState" style="display:none; height:100%; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; color:var(--text-muted); background:rgba(255,255,255,0.01); border-radius:var(--radius-sm); border:1px dashed var(--border-subtle);">
+            <div style="font-size:32px; margin-bottom:8px; opacity:0.85;">📊</div>
+            <div style="font-weight:700; color:var(--text-main); font-size:14px; margin-bottom:4px;" id="emptyMetricTitle">No Measurements Recorded</div>
+            <div style="font-size:12px; max-width:340px; line-height:1.5; color:var(--text-dim);" id="emptyMetricMsg">
+              No historical measurements recorded for this metric yet. Please select another metric from the dropdown above.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <div class="chart-title">
+            <span>🎯</span> Shot Distribution
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="shotDistChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historical Sessions Table -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="font-size:18px; font-weight:700;">Analyzed Sessions History</h3>
+        <span style="font-size:12px; color:var(--text-dim);" id="tableCountReadout">Showing 0 sessions</span>
+      </div>
+
+      <div class="table-container">
+        <table class="sessions-table">
+          <thead>
+            <tr>
+              <th>Date / Time</th>
+              <th>Player</th>
+              <th>Shot Category</th>
+              <th>Checks (P/W/F/NA)</th>
+              <th>Camera View</th>
+              <th>Hand</th>
+              <th>Video</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sessionsTableBody">
+            <tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-dim);">Loading sessions...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Side-by-Side Comparison Modal -->
+  <div class="modal-overlay" id="compareModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size:18px; font-weight:700;">Side-by-Side Biomechanical Session Comparison</h3>
+        <button class="close-btn" onclick="closeCompareModal()">&times;</button>
+      </div>
+
+      <!-- Session Meta Comparison Header -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;" id="compareMetaHeader"></div>
+
+      <!-- Metrics Comparison Table -->
+      <table class="sessions-table" style="margin-top:10px;">
+        <thead>
+          <tr>
+            <th>Technique Rule</th>
+            <th>Phase</th>
+            <th>Session A</th>
+            <th>Session B</th>
+            <th>Delta</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="compareTableBody"></tbody>
+      </table>
+
+      <!-- Coaching Disclaimer -->
+      <div class="coaching-disclaimer" id="compareDisclaimer"></div>
+  </div>
+
+  <!-- Player Assignment Modal -->
+  <div class="modal-overlay" id="assignPlayerModal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 style="font-size:18px; font-weight:700;">Assign Session to Player</h3>
+        <button class="close-btn" onclick="closeAssignPlayerModal()">&times;</button>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Session ID:</div>
+        <div id="assignModalSessionId" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-sky); word-break:break-all;"></div>
+      </div>
+      <div style="margin-bottom:20px;">
+        <label for="assignModalPlayerInput" style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">Player Name / Identifier:</label>
+        <input id="assignModalPlayerInput" list="activePlayersList" type="text" class="filter-select" style="width:100%; padding:10px 14px; font-size:14px;" placeholder="e.g. Virat Kohli, Steve Smith, Player 1" maxlength="64">
+        <datalist id="activePlayersList"></datalist>
+        <div style="font-size:11px; color:var(--text-dim); margin-top:6px;">
+          Select an active player from the list, type a new player name, or click "Clear / Unassign".
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <button class="nav-btn" style="color:#f43f5e; border-color:rgba(244,63,94,0.3);" onclick="handleAssignPlayer(null)">
+          Clear / Unassign
+        </button>
+        <div style="display:flex; gap:10px;">
+          <button class="nav-btn" onclick="closeAssignPlayerModal()">Cancel</button>
+          <button class="nav-btn primary" onclick="submitPlayerAssignment()">Save Player</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    CricLens Biomechanical AI Studio &bull; Offline Chart.js v4 &bull; SQLite Longitudinal Persistence
+  </footer>
+
+  <script>
+    let trendsChartInstance = null;
+    let shotDistChartInstance = null;
+    let currentSessions = [];
+    let compareSelectedSessionId = null;
+    let activePlayerToAssignSessionId = null;
+
+    const HV = window.CricLensHistoryView;
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Load initial data on mount
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPlayers();
+      loadStats();
+      loadSessions();
+      loadTrendChart();
+
+      document.getElementById('selectPlayer').addEventListener('change', () => {
+        loadStats();
+        loadSessions();
+        loadTrendChart();
+      });
+
+      document.getElementById('selectShot').addEventListener('change', () => {
+        loadSessions();
+      });
+
+      document.getElementById('selectMetric').addEventListener('change', () => {
+        loadTrendChart();
+      });
+
+      document.getElementById('btnReconcile').addEventListener('click', handleReconcile);
+    });
+
+    // 0. Fetch & Populate Active Players
+    async function loadPlayers() {
+      try {
+        const res = await fetch('/api/v1/history/players');
+        if (!res.ok) return;
+        const players = await res.json();
+
+        const playerSelect = document.getElementById('selectPlayer');
+        const currentVal = playerSelect.value;
+
+        playerSelect.innerHTML = `
+          <option value="">All Players</option>
+          <option value="unassigned">Unassigned Sessions</option>
+        `;
+
+        if (players.length > 0) {
+          const grp = document.createElement('optgroup');
+          grp.label = 'Active Players';
+          players.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p;
+            opt.textContent = p;
+            if (p === currentVal) opt.selected = true;
+            grp.appendChild(opt);
+          });
+          playerSelect.appendChild(grp);
+        }
+
+        const datalist = document.getElementById('activePlayersList');
+        if (datalist) {
+          datalist.innerHTML = '';
+          players.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p;
+            datalist.appendChild(opt);
+          });
+        }
+      } catch (e) {
+        console.error('Error loading players:', e);
+      }
+    }
+
+    // 1. Fetch Stats & Distributions
+    async function loadStats() {
+      const player = document.getElementById('selectPlayer').value;
+      const url = player ? `/api/v1/history/stats?player_id=${encodeURIComponent(player)}` : '/api/v1/history/stats';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById('statTotalSessions').textContent = data.total_sessions;
+        document.getElementById('statRecognized').textContent = `${data.recognized_shots} recognized, ${data.abstained_shots} abstained`;
+        document.getElementById('statPassRate').textContent = `${data.pass_rate_pct}%`;
+        document.getElementById('statChecks').textContent = `${data.check_counts.total} total checks`;
+        document.getElementById('statUniquePlayers').textContent = data.unique_players;
+
+        // Top shot
+        const shots = Object.entries(data.shot_distribution || {});
+        if (shots.length > 0) {
+          shots.sort((a, b) => b[1] - a[1]);
+          document.getElementById('statTopShot').textContent = shots[0][0];
+          document.getElementById('statTopShotCount').textContent = `${shots[0][1]} sessions`;
+        } else {
+          document.getElementById('statTopShot').textContent = 'None';
+          document.getElementById('statTopShotCount').textContent = '0 sessions';
+        }
+
+        // Populate shot filter options
+        const shotSelect = document.getElementById('selectShot');
+        const currentShotVal = shotSelect.value;
+        shotSelect.innerHTML = '<option value="">All Shots</option>';
+        shots.forEach(([sName]) => {
+          const opt = document.createElement('option');
+          opt.value = sName;
+          opt.textContent = sName;
+          if (sName === currentShotVal) opt.selected = true;
+          shotSelect.appendChild(opt);
+        });
+
+        // Render Shot Distribution Chart (offline Chart.js)
+        renderShotDistribution(data.shot_distribution);
+      } catch (e) {
+        console.error('Error loading history stats:', e);
+      }
+    }
+
+    // 2. Fetch Paginated Sessions
+    async function loadSessions() {
+      const player = document.getElementById('selectPlayer').value;
+      const shot = document.getElementById('selectShot').value;
+      const params = new URLSearchParams();
+      if (player) params.set('player_id', player);
+      if (shot) params.set('shot_id', shot);
+      params.set('limit', '50');
+
+      try {
+        const res = await fetch(`/api/v1/history?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        currentSessions = data.items || [];
+
+        renderSessionsTable(currentSessions);
+        document.getElementById('tableCountReadout').textContent = `Showing ${currentSessions.length} of ${data.total} sessions`;
+        document.getElementById('filterStatus').textContent = `Loaded ${data.total} sessions`;
+      } catch (e) {
+        console.error('Error loading sessions:', e);
+      }
+    }
+
+    function renderSessionsTable(sessions) {
+      const tbody = document.getElementById('sessionsTableBody');
+      tbody.innerHTML = '';
+
+      if (sessions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-dim);">No sessions found matching filters.</td></tr>';
+        return;
+      }
+
+      sessions.forEach(s => {
+        const tr = document.createElement('tr');
+        const dateStr = HV ? HV.formatSessionDate(s.analysed_at) : s.analysed_at;
+        const pName = s.player_id;
+        const playerDisplay = pName
+          ? `<strong style="color:var(--accent-emerald); font-weight:700;">${escapeHtml(pName)}</strong>`
+          : '<span style="color:var(--text-dim); font-style:italic;">Unassigned</span>';
+        const playerCell = `
+          <div style="display:inline-flex; align-items:center; gap:8px;">
+            <span>${playerDisplay}</span>
+            <button class="nav-btn" style="padding:2px 6px; font-size:10px; border-radius:4px; opacity:0.85;" title="Assign or reassign player" onclick="openAssignPlayerModal('${s.session_id}', '${escapeHtml(pName || '')}')">
+              ✏️
+            </button>
+          </div>
+        `;
+        const shotStr = s.shot_display || s.shot_id || 'Abstained';
+        const checksStr = `
+          <span style="color:#10b981; font-weight:600;">${s.pass_count}P</span> / 
+          <span style="color:#f59e0b; font-weight:600;">${s.warn_count}W</span> / 
+          <span style="color:#f43f5e; font-weight:600;">${s.fail_count}F</span> / 
+          <span style="color:#64748b; font-weight:600;">${s.na_count}NA</span>
+        `;
+        const retainedBadge = s.retained 
+          ? '<span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3);">Retained</span>'
+          : '<span class="badge" style="background:rgba(100,116,139,0.15); color:#94a3b8; border:1px solid rgba(100,116,139,0.25);">Pruned</span>';
+
+        tr.innerHTML = `
+          <td style="font-family:var(--font-mono); font-size:12px;">${dateStr}</td>
+          <td>${playerCell}</td>
+          <td><strong>${escapeHtml(shotStr)}</strong></td>
+          <td style="font-family:var(--font-mono); font-size:11px;">${checksStr}</td>
+          <td style="font-size:11px; color:var(--text-muted);">${(s.camera_view || 'UNSPECIFIED').replace(/_/g, ' ')}</td>
+          <td style="font-size:11px; color:var(--text-muted);">${s.batsman_handedness || 'UNKNOWN'}</td>
+          <td>${retainedBadge}</td>
+          <td style="text-align:right;">
+            <button class="nav-btn" style="padding:4px 8px; font-size:11px;" onclick="initiateComparison('${s.session_id}')">
+              ${compareSelectedSessionId === s.session_id ? '✓ Selected' : 'Compare'}
+            </button>
+            <button class="nav-btn" style="padding:4px 8px; font-size:11px; color:#f43f5e; border-color:rgba(244,63,94,0.3);" onclick="confirmDelete('${s.session_id}')">
+              🗑
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // 2.1 Player Assignment Modal & Handlers
+    function openAssignPlayerModal(sessionId, currentPlayer) {
+      activePlayerToAssignSessionId = sessionId;
+      document.getElementById('assignModalSessionId').textContent = sessionId;
+      const input = document.getElementById('assignModalPlayerInput');
+      input.value = (currentPlayer && currentPlayer !== 'null' && currentPlayer !== 'unassigned') ? currentPlayer : '';
+      document.getElementById('assignPlayerModal').style.display = 'flex';
+      input.focus();
+    }
+
+    function closeAssignPlayerModal() {
+      document.getElementById('assignPlayerModal').style.display = 'none';
+      activePlayerToAssignSessionId = null;
+    }
+
+    async function submitPlayerAssignment() {
+      const inputVal = document.getElementById('assignModalPlayerInput').value.trim();
+      await handleAssignPlayer(inputVal || null);
+    }
+
+    async function handleAssignPlayer(playerName) {
+      if (!activePlayerToAssignSessionId) return;
+      const sessionId = activePlayerToAssignSessionId;
+
+      try {
+        const res = await fetch(`/api/v1/history/${sessionId}/player`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player_id: playerName }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          alert('Failed to update player: ' + (err.detail || res.statusText));
+          return;
+        }
+
+        closeAssignPlayerModal();
+        // Refresh all history components to reflect updated stats and assignments
+        await loadPlayers();
+        await loadStats();
+        await loadSessions();
+        await loadTrendChart();
+      } catch (e) {
+        console.error('Error assigning player:', e);
+        alert('Error updating player assignment: ' + e.message);
+      }
+    }
+
+    // 3. Render Trend Chart (Offline Chart.js with Empty State Handling)
+    async function loadTrendChart() {
+      const metric = document.getElementById('selectMetric').value;
+      const player = document.getElementById('selectPlayer').value;
+      const params = new URLSearchParams({ rule_id: metric, limit: '30' });
+      if (player) params.set('player_id', player);
+
+      const canvasEl = document.getElementById('trendsChart');
+      const emptyEl = document.getElementById('trendsEmptyState');
+      const emptyTitleEl = document.getElementById('emptyMetricTitle');
+      const emptyMsgEl = document.getElementById('emptyMetricMsg');
+
+      try {
+        const res = await fetch(`/api/v1/history/trends?${params.toString()}`);
+        if (!res.ok) return;
+        const trendData = await res.json();
+
+        if (trendsChartInstance) {
+          trendsChartInstance.destroy();
+          trendsChartInstance = null;
+        }
+
+        const config = HV ? HV.buildTrendChartConfig(trendData) : null;
+
+        if (config && config.isEmpty) {
+          // Display clear empty state message without drawing empty target lines
+          canvasEl.style.display = 'none';
+          emptyEl.style.display = 'flex';
+          emptyTitleEl.textContent = `No Data: ${config.display_name}`;
+          emptyMsgEl.textContent = config.message || 'No valid historical measurements recorded for this metric yet. Please select another metric from the dropdown above.';
+        } else if (config && typeof Chart !== 'undefined') {
+          canvasEl.style.display = 'block';
+          emptyEl.style.display = 'none';
+          const ctx = canvasEl.getContext('2d');
+          trendsChartInstance = new Chart(ctx, config);
+        } else {
+          canvasEl.style.display = 'none';
+          emptyEl.style.display = 'flex';
+        }
+      } catch (e) {
+        console.error('Error loading trend chart:', e);
+      }
+    }
+
+    // 4. Render Shot Distribution Doughnut (Offline Chart.js)
+    function renderShotDistribution(shotDistMap) {
+      const ctx = document.getElementById('shotDistChart').getContext('2d');
+      if (shotDistChartInstance) {
+        shotDistChartInstance.destroy();
+      }
+      const config = HV ? HV.buildShotDistributionConfig(shotDistMap) : null;
+      if (config && typeof Chart !== 'undefined') {
+        shotDistChartInstance = new Chart(ctx, config);
+      }
+    }
+
+    // 5. Comparison Workflow
+    function initiateComparison(sessionId) {
+      if (!compareSelectedSessionId) {
+        compareSelectedSessionId = sessionId;
+        alert(`Session 1 selected (${sessionId.slice(0, 8)}...). Now click "Compare" on a second session to compare them side-by-side.`);
+        renderSessionsTable(currentSessions);
+      } else if (compareSelectedSessionId === sessionId) {
+        compareSelectedSessionId = null;
+        renderSessionsTable(currentSessions);
+      } else {
+        const idA = compareSelectedSessionId;
+        const idB = sessionId;
+        compareSelectedSessionId = null;
+        renderSessionsTable(currentSessions);
+        openComparisonModal(idA, idB);
+      }
+    }
+
+    async function openComparisonModal(idA, idB) {
+      try {
+        const res = await fetch(`/api/v1/history/compare?id_a=${idA}&id_b=${idB}`);
+        if (!res.ok) {
+          alert('Could not compare sessions: ' + res.statusText);
+          return;
+        }
+        const data = await res.json();
+
+        // Render meta header
+        const metaH = document.getElementById('compareMetaHeader');
+        const pDisplayA = data.session_a.player_id && data.session_a.player_id !== 'unassigned' ? `Player: ${escapeHtml(data.session_a.player_id)}` : 'Unassigned Player';
+        const pDisplayB = data.session_b.player_id && data.session_b.player_id !== 'unassigned' ? `Player: ${escapeHtml(data.session_b.player_id)}` : 'Unassigned Player';
+
+        let playerNoteHtml = '';
+        if (data.summary && data.summary.player_note) {
+          playerNoteHtml = `
+            <div style="grid-column: 1 / -1; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: #fcd34d; padding: 10px 14px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 8px;">
+              <span style="font-size:16px;">⚠️</span>
+              <span>${escapeHtml(data.summary.player_note)}</span>
+            </div>
+          `;
+        }
+
+        metaH.innerHTML = `
+          ${playerNoteHtml}
+          <div class="card" style="margin:0; padding:14px; background:rgba(255,255,255,0.03);">
+            <div style="font-size:11px; font-weight:700; color:var(--accent-sky); text-transform:uppercase;">Session A (${data.session_a.session_id.slice(0, 8)})</div>
+            <div style="font-size:16px; font-weight:700; margin:4px 0;">${escapeHtml(data.session_a.shot_display)}</div>
+            <div style="font-size:11px; color:var(--accent-emerald); font-weight:600;">${pDisplayA}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.session_a.analysed_at}</div>
+            <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">View: ${data.session_a.camera_view} &bull; Hand: ${data.session_a.batsman_handedness}</div>
+          </div>
+          <div class="card" style="margin:0; padding:14px; background:rgba(255,255,255,0.03);">
+            <div style="font-size:11px; font-weight:700; color:var(--accent-emerald); text-transform:uppercase;">Session B (${data.session_b.session_id.slice(0, 8)})</div>
+            <div style="font-size:16px; font-weight:700; margin:4px 0;">${escapeHtml(data.session_b.shot_display)}</div>
+            <div style="font-size:11px; color:var(--accent-emerald); font-weight:600;">${pDisplayB}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.session_b.analysed_at}</div>
+            <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">View: ${data.session_b.camera_view} &bull; Hand: ${data.session_b.batsman_handedness}</div>
+          </div>
+        `;
+
+        // Render metric rows
+        const tbody = document.getElementById('compareTableBody');
+        tbody.innerHTML = '';
+
+        data.metrics.forEach(m => {
+          const tr = document.createElement('tr');
+          const badgeMeta = HV ? HV.comparabilityBadge(m.comparison_status) : { label: m.comparison_status, color: '#94a3b8', bg: 'rgba(255,255,255,0.1)' };
+          const deltaStr = HV ? HV.formatDelta(m.delta, m.unit) : (m.delta !== null ? m.delta : '—');
+          const valA = m.session_a.value !== null ? `${m.session_a.value.toFixed(1)}°` : '—';
+          const valB = m.session_b.value !== null ? `${m.session_b.value.toFixed(1)}°` : '—';
+
+          tr.innerHTML = `
+            <td>
+              <div style="font-weight:600;">${escapeHtml(m.display_name)}</div>
+              ${m.reason ? `<div style="font-size:10px; color:#fca5a5; margin-top:2px;">${escapeHtml(m.reason)}</div>` : ''}
+            </td>
+            <td style="font-size:11px; color:var(--text-muted);">${(m.phase || '').replace(/_/g, ' ')}</td>
+            <td style="font-family:var(--font-mono);">${valA} <span style="font-size:10px; color:var(--text-dim);">(${m.session_a.status})</span></td>
+            <td style="font-family:var(--font-mono);">${valB} <span style="font-size:10px; color:var(--text-dim);">(${m.session_b.status})</span></td>
+            <td style="font-family:var(--font-mono); font-weight:700; color:${m.delta > 0 ? '#38bdf8' : (m.delta < 0 ? '#f59e0b' : '#94a3b8')};">${deltaStr}</td>
+            <td>
+              <span class="badge" style="background:${badgeMeta.bg}; color:${badgeMeta.color}; border:1px solid ${badgeMeta.border};">${badgeMeta.label}</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('compareDisclaimer').textContent = data.disclaimer;
+        document.getElementById('compareModal').style.display = 'flex';
+      } catch (e) {
+        console.error('Comparison error:', e);
+      }
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compareModal').style.display = 'none';
+    }
+
+    // 6. Explicit Deletion Safeguard
+    async function confirmDelete(sessionId) {
+      const confirmMsg = `Delete session ${sessionId.slice(0, 8)}...\n\nSelect deletion level:\n- Cancel to abort\n- OK to delete history record safely (video & files on disk remain safe unless explicitly requested).`;
+      if (!confirm(confirmMsg)) return;
+
+      try {
+        const res = await fetch(`/api/v1/history/${sessionId}?delete_files=false&delete_video=false`, {
+          method: 'DELETE',
+        });
+        if (res.ok) {
+          alert('Session record removed safely.');
+          loadPlayers();
+          loadStats();
+          loadSessions();
+          loadTrendChart();
+        } else {
+          alert('Failed to delete session: ' + res.statusText);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // 7. Reconcile Stored Sessions
+    async function handleReconcile() {
+      const btn = document.getElementById('btnReconcile');
+      btn.disabled = true;
+      btn.textContent = '🔄 Reconciling...';
+      try {
+        const res = await fetch('/api/v1/history/reconcile', { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          alert(`Reconciliation Complete:\n- Scanned: ${data.scanned}\n- Added: ${data.added}\n- Skipped (already present): ${data.skipped}\n- Errors: ${data.errors}`);
+          loadPlayers();
+          loadStats();
+          loadSessions();
+          loadTrendChart();
+        }
+      } catch (e) {
+        alert('Reconciliation error: ' + e);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔄</span> Reconcile Database';
+      }
+    }
+  </script>
+</body>
+</html>

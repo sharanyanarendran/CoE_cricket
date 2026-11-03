@@ -48,6 +48,9 @@
         }
       }
     },
-    "inference_mode": { "type": "string", "enum": ["MOCK", "PRODUCTION_LOCAL", "PRODUCTION_GPU"] }
+    "inference_mode": { "type": "string", "enum": ["MOCK", "PRODUCTION_LOCAL", "PRODUCTION_GPU"] },
+    "frame_width": { "type": "integer", "minimum": 1, "description": "Pixel width of video frames" },
+    "frame_height": { "type": "integer", "minimum": 1, "description": "Pixel height of video frames" },
+    "fps": { "type": "number", "minimum": 0, "description": "Frame rate of the analyzed video sequence" }
   }
 }

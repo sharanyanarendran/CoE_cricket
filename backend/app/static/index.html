@@ -650,12 +650,18 @@
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
     .metric-box-title {
       font-size: 12px;
       color: var(--text-muted);
       margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .metric-box-val {
@@ -663,12 +669,135 @@
       font-size: 20px;
       font-weight: 700;
       color: var(--text-main);
+      margin: 4px 0;
     }
 
     .metric-box-disclaimer {
-      font-size: 10px;
+      font-size: 11px;
       color: var(--text-dim);
       margin-top: 2px;
+    }
+
+    .reliability-tag {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .rel-HIGH { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .rel-MEDIUM { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .rel-LOW, .rel-UNAVAILABLE { background: rgba(107, 114, 128, 0.2); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.3); }
+
+    /* Primary Technique Issue Card */
+    .primary-issue-card {
+      background: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .primary-issue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .primary-issue-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fb7185;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .primary-issue-body {
+      font-size: 13px;
+      color: #ffe4e6;
+      line-height: 1.5;
+    }
+
+    /* Technique Summary Bar */
+    .summary-counts-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0 16px 0;
+    }
+    .summary-count-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .sc-pass { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .sc-warn { background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .sc-fail { background: rgba(244, 63, 94, 0.12); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.3); }
+    .sc-na { background: rgba(107, 114, 128, 0.12); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.3); }
+
+    /* Recommended Drills Cards */
+    .drill-cards-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .drill-card {
+      background: rgba(56, 189, 248, 0.05);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      transition: border-color 0.2s;
+    }
+    .drill-card:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .drill-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .drill-name {
+      font-weight: 700;
+      color: #38bdf8;
+      font-size: 13px;
+    }
+    .drill-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .drill-desc {
+      font-size: 13px;
+      color: #e0f2fe;
+      line-height: 1.4;
+    }
+
+    /* Warning banner */
+    .pipeline-warning-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #fef3c7;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
     }
 
     /* Coaching Feedback Section */
@@ -694,6 +823,7 @@
       font-size: 14px;
       color: var(--text-main);
       margin-bottom: 12px;
+      line-height: 1.5;
     }
 
     .feedback-disclaimer {
@@ -703,6 +833,23 @@
       border-top: 1px solid rgba(255, 255, 255, 0.06);
       padding-top: 10px;
       margin-top: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .summary-counts-bar {
+        flex-direction: column;
+      }
+      .card {
+        padding: 16px;
+      }
+      header {
+        padding: 12px 16px;
+        flex-direction: column;
+        gap: 10px;
+      }
     }
 
     /* Modal for Manifest */
@@ -805,6 +952,8 @@
       text-decoration: none;
     }
   </style>
+  <script src="/results_view.js"></script>
+  <script src="/pose_player.js"></script>
 </head>
 <body>
 
@@ -822,6 +971,9 @@
         <span class="status-dot"></span>
         <span id="backendStatusText">Checking Backend...</span>
       </div>
+      <a href="/history.html" class="nav-btn" style="color:var(--accent-emerald); border-color:rgba(16,185,129,0.35); background:rgba(16,185,129,0.08);">
+        <span>📊</span> Performance History
+      </a>
       <button class="nav-btn" onclick="openManifestModal()">Supported Shots</button>
       <a href="/docs" target="_blank" class="nav-btn">API Docs (Swagger)</a>
     </div>
@@ -905,6 +1057,12 @@
               <option value="iPhone 14">iPhone 14</option>
             </select>
           </div>
+
+          <div class="control-group">
+            <label class="control-label" for="playerInput">Player Identifier (Optional)</label>
+            <input type="text" id="playerInput" class="select-input" placeholder="e.g. Virat Kohli (Optional)" maxlength="64" list="uploadPlayersList">
+            <datalist id="uploadPlayersList"></datalist>
+          </div>
         </div>
 
         <button type="button" class="analyze-btn" id="analyzeBtn" disabled>
@@ -976,6 +1134,15 @@
             </div>
           </div>
 
+          <!-- Result State & Warning Banner -->
+          <div id="resultStateBanner" style="display:none;"></div>
+
+          <!-- Primary Technique Issue Card -->
+          <div id="primaryIssueContainer" style="display:none;"></div>
+
+          <!-- Interactive Video Playback with Live Pose Overlay Player -->
+          <div id="posePlayerMount" style="margin-top: 14px; margin-bottom: 20px;"></div>
+
           <!-- Top Predictions -->
           <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">Top Shot Classifications</h4>
           <div class="probs-list" id="probsList"></div>
@@ -984,26 +1151,32 @@
           <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">5-Phase Batting Timeline</h4>
           <div class="phases-timeline" id="phasesTimeline"></div>
 
+          <!-- Technique Summary Counts -->
+          <div id="summaryCountsContainer"></div>
+
           <!-- Posture & Biomechanics Angles -->
-          <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">2D Kinematic Posture Angles</h4>
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;">
+            <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px;">2D Kinematic Posture Angles</h4>
+            <span style="font-size:11px; color:var(--text-dim);">Single camera image-plane estimates</span>
+          </div>
           <div class="metrics-grid" id="metricsGrid">
             <div class="metric-box">
-              <div class="metric-box-title">Front Knee Flexion</div>
+              <div class="metric-box-title"><span>Front Knee Flexion</span><span id="relFrontKnee" class="reliability-tag rel-UNAVAILABLE">--</span></div>
               <div class="metric-box-val" id="valFrontKnee">--</div>
-              <div class="metric-box-disclaimer">Target: 110° - 178° (Stride)</div>
+              <div class="metric-box-disclaimer" id="targetFrontKnee">Target: 110° - 178° (Stride)</div>
             </div>
             <div class="metric-box">
-              <div class="metric-box-title">Front Elbow Angle</div>
+              <div class="metric-box-title"><span>Front Elbow Angle</span><span id="relFrontElbow" class="reliability-tag rel-UNAVAILABLE">--</span></div>
               <div class="metric-box-val" id="valFrontElbow">--</div>
-              <div class="metric-box-disclaimer">Target: 90° - 178° (Execution)</div>
+              <div class="metric-box-disclaimer" id="targetFrontElbow">Target: 90° - 178° (Execution)</div>
             </div>
             <div class="metric-box">
-              <div class="metric-box-title">Trunk Inclination</div>
+              <div class="metric-box-title"><span>Trunk Inclination</span><span id="relTrunk" class="reliability-tag rel-UNAVAILABLE">--</span></div>
               <div class="metric-box-val" id="valTrunk">--</div>
-              <div class="metric-box-disclaimer">Target: 0° - 40° (Execution)</div>
+              <div class="metric-box-disclaimer" id="targetTrunk">Target: 0° - 40° (Execution)</div>
             </div>
             <div class="metric-box">
-              <div class="metric-box-title">Contact Estimation</div>
+              <div class="metric-box-title"><span>Contact Estimation</span><span class="reliability-tag rel-LOW">PROXY</span></div>
               <div class="metric-box-val" id="valContactStatus" style="font-size:13px;">Kinematic Proxy</div>
               <div class="metric-box-disclaimer">No ball/bat tracking</div>
             </div>
@@ -1019,7 +1192,7 @@
             </div>
             <div id="feedbackAreasList" style="font-size:13px; color:var(--text-muted); margin-bottom:10px;"></div>
             <div class="feedback-disclaimer" id="feedbackDisclaimer">
-              Measurements are 2D image-plane estimates from one camera (YOLO-Pose COCO-17). Technique rules are unvalidated placeholders and carry no coach endorsement.
+              Measurements are 2D image-plane estimates from one camera (YOLO-Pose COCO-17). Technique rules and reference ranges are unvalidated placeholders for engineering development and carry no coach endorsement.
             </div>
           </div>
 
@@ -1080,6 +1253,28 @@
       }
     }
     checkHealth();
+
+    // Populate active players into upload datalist
+    async function loadUploadPlayers() {
+      try {
+        const res = await fetch('/api/v1/history/players');
+        if (res.ok) {
+          const players = await res.json();
+          const datalist = document.getElementById('uploadPlayersList');
+          if (datalist && Array.isArray(players)) {
+            datalist.innerHTML = '';
+            players.forEach(p => {
+              const opt = document.createElement('option');
+              opt.value = p;
+              datalist.appendChild(opt);
+            });
+          }
+        }
+      } catch (err) {
+        // Non-critical helper
+      }
+    }
+    loadUploadPlayers();
 
     // Load Manifest
     async function openManifestModal() {
@@ -1189,6 +1384,10 @@
       formData.append('camera_view', document.getElementById('cameraViewSelect').value);
       formData.append('batsman_handedness', document.getElementById('handednessSelect').value);
       formData.append('device_model', document.getElementById('deviceSelect').value);
+      const playerVal = (document.getElementById('playerInput')?.value || '').trim();
+      if (playerVal) {
+        formData.append('player_id', playerVal);
+      }
 
       updateProgress(10, 'UPLOADING VIDEO', 1);
 
@@ -1248,7 +1447,7 @@
           } else if (data.status === 'COMPLETED' || data.status === 'ABSTAINED') {
             clearInterval(pollInterval);
             updateProgress(100, 'ANALYSIS COMPLETE', 6);
-            displayResults(data.result);
+            displayResults(data.result, jobId);
             analyzeBtn.disabled = false;
           } else if (data.status === 'FAILED') {
             clearInterval(pollInterval);
@@ -1261,15 +1460,73 @@
       }, 250);
     }
 
-    function displayResults(result) {
+    function displayResults(result, jobId) {
       document.getElementById('emptyState').style.display = 'none';
       document.getElementById('resultsContent').style.display = 'block';
 
+      // Initialize or refresh interactive PosePlayer
+      const mountEl = document.getElementById('posePlayerMount');
+      if (mountEl) {
+        if (window.activePosePlayer && typeof window.activePosePlayer.destroy === 'function') {
+          window.activePosePlayer.destroy();
+          window.activePosePlayer = null;
+        }
+        mountEl.innerHTML = '';
+        const videoSrc = result.video_url || (jobId ? `/api/v1/analysis/${jobId}/video` : '') || result.overlay_url;
+        const overlaySrc = result.overlay_url || (jobId ? `/api/v1/analysis/${jobId}/overlay` : '');
+        if (typeof PosePlayer !== 'undefined' && (videoSrc || overlaySrc)) {
+          window.activePosePlayer = new PosePlayer({
+            container: mountEl,
+            videoUrl: videoSrc,
+            overlayUrl: overlaySrc,
+            poseResult: result.pose_result || { frames: [] },
+            phases: (result.phase_segmentation && result.phase_segmentation.phases) || [],
+            biomechanics: result.biomechanics || {},
+            assessment: result.assessment || {},
+            jobId: jobId || '',
+          });
+        }
+      }
+
+      const View = window.CricLensView;
+      const state = View ? View.resultState(result) : 'COMPLETE';
+      const shot = result.shot_result || {};
+      const assessment = result.assessment || {};
+      const feedback = result.feedback || {};
+      const evals = assessment.rule_evaluations || [];
+      const counts = View ? View.countRules(evals) : (assessment.summary_counts || { PASS: 0, WARN: 0, FAIL: 0, INSUFFICIENT_DATA: 0, total: evals.length });
+
+      // 0. State & Warning Banner
+      const stateBanner = document.getElementById('resultStateBanner');
+      stateBanner.innerHTML = '';
+      stateBanner.style.display = 'none';
+
+      const stateMsg = View ? View.STATE_MESSAGE[state] : null;
+      const rawWarnings = (result.warnings || []).concat((result.phase_segmentation && result.phase_segmentation.warnings) || []);
+      const warningsList = [];
+      rawWarnings.forEach(w => {
+        const desc = View ? View.describeWarning(w) : (typeof w === 'string' ? w : w.message);
+        if (desc && !warningsList.includes(desc)) warningsList.push(desc);
+      });
+
+      if (stateMsg || warningsList.length > 0) {
+        stateBanner.style.display = 'block';
+        stateBanner.className = 'pipeline-warning-banner';
+        let bannerHtml = '<div>';
+        if (stateMsg) {
+          bannerHtml += `<div style="font-weight:700; margin-bottom:4px;">⚠️ ${stateMsg}</div>`;
+        }
+        if (warningsList.length > 0) {
+          bannerHtml += `<ul style="margin:4px 0 0 16px; padding:0; font-size:11px;">${warningsList.map(w => `<li>${w}</li>`).join('')}</ul>`;
+        }
+        bannerHtml += '</div>';
+        stateBanner.innerHTML = bannerHtml;
+      }
+
       // 1. Shot Result
-      const shot = result.shot_result;
       document.getElementById('shotDisplayName').textContent = shot.display_name || shot.shot_id || 'Abstained';
       document.getElementById('confidenceValue').textContent = shot.confidence ? (shot.confidence * 100).toFixed(1) + '%' : '--';
-      document.getElementById('shotModelVersion').textContent = `Version: ${shot.model_version || 'Production'} • Mode: ${shot.inference_mode}`;
+      document.getElementById('shotModelVersion').textContent = `Version: ${shot.model_version || 'Production'} • Mode: ${shot.inference_mode || result.inference_mode}`;
 
       // Top predictions
       const probsList = document.getElementById('probsList');
@@ -1288,127 +1545,227 @@
         });
       }
 
-      // 2. Phases Timeline
+      // 2. Primary Issue Highlight
+      const priContainer = document.getElementById('primaryIssueContainer');
+      const priIssue = View ? View.pickPrimaryIssue(assessment) : assessment.primary_issue;
+      if (priIssue && (priIssue.status === 'FAIL' || priIssue.status === 'WARN')) {
+        priContainer.style.display = 'block';
+        priContainer.className = 'primary-issue-card';
+        const priVal = View ? View.formatValue(priIssue.measured_value, priIssue.unit) : `${Number(priIssue.measured_value).toFixed(1)}°`;
+        const priRange = View ? View.formatRange(priIssue.expected_range, priIssue.unit) : 'reference range';
+        priContainer.innerHTML = `
+          <div class="primary-issue-header">
+            <span class="primary-issue-title"><span>🚨</span> Top Technique Priority: ${priIssue.display_name}</span>
+            <span class="reliability-tag rel-${priIssue.status === 'FAIL' ? 'LOW' : 'MEDIUM'}" style="background:rgba(244,63,94,0.2); color:#fda4af; border:1px solid rgba(244,63,94,0.4);">${priIssue.status}</span>
+          </div>
+          <div class="primary-issue-body">
+            Measured <strong>${priVal}</strong> (unvalidated target: <strong>${priRange}</strong>).
+            ${priIssue.coaching_hint ? `<div style="margin-top:6px; color:#fff;">💡 <em>${priIssue.coaching_hint}</em></div>` : ''}
+          </div>
+        `;
+      } else {
+        priContainer.style.display = 'none';
+        priContainer.innerHTML = '';
+      }
+
+      // 3. Phases Timeline (Handling Short/Missing/Ambiguous Phases gracefully)
       const phasesTimeline = document.getElementById('phasesTimeline');
       phasesTimeline.innerHTML = '';
-      if (result.phase_segmentation && result.phase_segmentation.phases) {
-        result.phase_segmentation.phases.forEach((ph, i) => {
+      if (result.phase_segmentation) {
+        const pView = View ? View.phaseView(result.phase_segmentation) : { phases: result.phase_segmentation.phases || [] };
+        pView.phases.forEach((ph, i) => {
           const pill = document.createElement('div');
-          pill.className = `phase-pill ${i === 3 ? 'active' : ''}`;
-          const startMs = (ph.start_timestamp_ms !== undefined) ? ph.start_timestamp_ms : (ph.start_ms || 0);
-          const endMs = (ph.end_timestamp_ms !== undefined) ? ph.end_timestamp_ms : (ph.end_ms || 0);
+          const isValid = ph.valid !== undefined ? ph.valid : (ph.phase_valid !== false);
+          pill.className = `phase-pill ${i === 3 ? 'active' : ''} ${!isValid ? 'invalid-phase' : ''}`;
+          if (!isValid) {
+            pill.style.opacity = '0.6';
+            pill.style.borderStyle = 'dashed';
+            pill.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+          }
+
+          const startMs = (ph.startMs !== undefined && ph.startMs !== null) ? ph.startMs : ((ph.start_timestamp_ms !== undefined) ? ph.start_timestamp_ms : (ph.start_ms || 0));
+          const endMs = (ph.endMs !== undefined && ph.endMs !== null) ? ph.endMs : ((ph.end_timestamp_ms !== undefined) ? ph.end_timestamp_ms : (ph.end_ms || 0));
+          const durMs = ph.durationMs !== undefined ? ph.durationMs : Math.max(0, endMs - startMs);
+
           pill.innerHTML = `
-            <div class="phase-pill-title">${(ph.phase_name || '').replace(/_/g, ' ')}</div>
-            <div class="phase-pill-time">${Number(startMs).toFixed(0)} - ${Number(endMs).toFixed(0)} ms</div>
+            <div class="phase-pill-title" style="${!isValid ? 'color:var(--text-dim);' : ''}">${ph.name || (ph.phase_name || '').replace(/_/g, ' ')}</div>
+            <div class="phase-pill-time">${isValid ? `${Number(startMs).toFixed(0)} - ${Number(endMs).toFixed(0)} ms` : 'Ambiguous / Short'}</div>
+            <div style="font-size:9px; color:var(--text-dim); margin-top:2px;">${isValid ? `${durMs.toFixed(0)} ms` : (ph.reason ? 'Not resolved' : 'Insufficient data')}</div>
           `;
+          if (ph.reason) {
+            pill.title = ph.reason;
+          }
           phasesTimeline.appendChild(pill);
         });
       }
 
-      // 3. Posture Angles
-      if (result.assessment && result.assessment.rule_evaluations) {
-        result.assessment.rule_evaluations.forEach(r => {
-          let valEl = null;
-          if (r.rule_id.includes('knee')) valEl = document.getElementById('valFrontKnee');
-          if (r.rule_id.includes('elbow')) valEl = document.getElementById('valFrontElbow');
-          if (r.rule_id.includes('trunk')) valEl = document.getElementById('valTrunk');
+      // 4. Technique Summary Counts (PASS, WARN, FAIL, INSUFFICIENT_DATA matching checklist)
+      const countsContainer = document.getElementById('summaryCountsContainer');
+      countsContainer.innerHTML = `
+        <div class="summary-counts-bar">
+          <div class="summary-count-badge sc-pass">✅ Passed: ${counts.PASS}</div>
+          <div class="summary-count-badge sc-warn">⚠️ Borderline: ${counts.WARN}</div>
+          <div class="summary-count-badge sc-fail">❌ Needs Attention: ${counts.FAIL}</div>
+          <div class="summary-count-badge sc-na">ℹ️ Not Assessed: ${counts.INSUFFICIENT_DATA}</div>
+        </div>
+      `;
 
-          if (valEl) {
-            if (r.measured_value !== null && r.measured_value !== undefined) {
-              valEl.textContent = `${Number(r.measured_value).toFixed(1)}°`;
-              valEl.style.fontSize = '20px';
-              valEl.style.color = (r.status === 'PASS') ? '#10b981' : ((r.status === 'WARN') ? '#f59e0b' : '#f43f5e');
-            } else {
-              valEl.textContent = 'Not Visible';
-              valEl.style.fontSize = '14px';
-              valEl.style.color = 'var(--text-dim)';
-            }
-          }
-        });
+      // 5. Posture & Biomechanical Angles
+      const cards = View ? View.metricCards(evals) : [];
+      const cardMap = {};
+      cards.forEach(c => { cardMap[c.id] = c; });
+
+      const kneeCard = cardMap['front_knee_flexion__STRIDE'] || evals.find(r => r.rule_id.includes('knee'));
+      const elbowCard = cardMap['front_elbow_angle__SHOT_EXECUTION'] || evals.find(r => r.rule_id.includes('elbow'));
+      const trunkCard = cardMap['trunk_inclination__SHOT_EXECUTION'] || evals.find(r => r.rule_id.includes('trunk'));
+
+      function renderAngleBox(card, valId, relId, targetId, defaultTarget) {
+        const valEl = document.getElementById(valId);
+        const relEl = document.getElementById(relId);
+        const targetEl = document.getElementById(targetId);
+
+        if (!card) {
+          if (valEl) { valEl.textContent = 'Not Assessed'; valEl.style.fontSize = '14px'; valEl.style.color = 'var(--text-dim)'; }
+          if (relEl) { relEl.className = 'reliability-tag rel-UNAVAILABLE'; relEl.textContent = 'N/A'; }
+          return;
+        }
+
+        const isAssessed = card.assessed !== undefined ? card.assessed : (card.status === 'PASS' || card.status === 'WARN' || card.status === 'FAIL');
+        const color = card.color || (card.status === 'PASS' ? '#10b981' : (card.status === 'WARN' ? '#f59e0b' : '#f43f5e'));
+
+        if (isAssessed && (card.measured_value !== null || card.valueText !== 'Not assessed')) {
+          valEl.textContent = card.valueText || `${Number(card.measured_value).toFixed(1)}°`;
+          valEl.style.fontSize = '20px';
+          valEl.style.color = color;
+        } else {
+          valEl.textContent = 'Not Assessed';
+          valEl.style.fontSize = '14px';
+          valEl.style.color = 'var(--text-dim)';
+        }
+
+        if (relEl) {
+          const relObj = card.reliability || (View ? View.reliabilityOf(card) : { label: 'UNKNOWN' });
+          relEl.className = `reliability-tag rel-${relObj.label || 'UNKNOWN'}`;
+          relEl.textContent = relObj.confidencePct ? `${relObj.label} (${relObj.confidencePct}%)` : relObj.label;
+        }
+
+        if (targetEl && card.rangeText) {
+          targetEl.textContent = `Target: ${card.rangeText} (${(card.phase || '2D').replace(/_/g, ' ')})`;
+        } else if (targetEl) {
+          targetEl.textContent = defaultTarget;
+        }
       }
+
+      renderAngleBox(kneeCard, 'valFrontKnee', 'relFrontKnee', 'targetFrontKnee', 'Target: 110° - 178° (Stride)');
+      renderAngleBox(elbowCard, 'valFrontElbow', 'relFrontElbow', 'targetFrontElbow', 'Target: 90° - 178° (Execution)');
+      renderAngleBox(trunkCard, 'valTrunk', 'relTrunk', 'targetTrunk', 'Target: 0° - 40° (Execution)');
+
       if (result.phase_segmentation) {
         const cStat = result.phase_segmentation.contact_detection_status || 'PROXY_ESTIMATED';
         document.getElementById('valContactStatus').textContent = cStat.replace(/_/g, ' ');
       }
 
-      // 4. Feedback & Coaching Intelligence
-      if (result.feedback) {
-        document.getElementById('feedbackSummary').textContent = result.feedback.summary || 'Assessment complete.';
-        const areasEl = document.getElementById('feedbackAreasList');
-        areasEl.innerHTML = '';
+      // 6. Feedback & Coaching Intelligence
+      document.getElementById('feedbackSummary').textContent = feedback.summary || 'Assessment complete.';
+      const areasEl = document.getElementById('feedbackAreasList');
+      areasEl.innerHTML = '';
 
-        // Strengths
-        if (result.feedback.strengths && result.feedback.strengths.length > 0) {
-          const sTitle = document.createElement('div');
-          sTitle.style.cssText = 'font-weight:700; color:#10b981; font-size:12px; margin-top:8px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
-          sTitle.textContent = 'Strengths Identified:';
-          areasEl.appendChild(sTitle);
-          result.feedback.strengths.forEach(s => {
-            const p = document.createElement('div');
-            p.style.cssText = 'margin-bottom:4px; color:#d1fae5; font-size:13px;';
-            p.innerHTML = `✅ ${s}`;
-            areasEl.appendChild(p);
-          });
-        }
-
-        // Areas for improvement
-        if (result.feedback.areas_for_improvement && result.feedback.areas_for_improvement.length > 0) {
-          const aTitle = document.createElement('div');
-          aTitle.style.cssText = 'font-weight:700; color:#f59e0b; font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
-          aTitle.textContent = 'Coaching Tips & Areas for Improvement:';
-          areasEl.appendChild(aTitle);
-          result.feedback.areas_for_improvement.forEach(a => {
-            const p = document.createElement('div');
-            p.style.cssText = 'margin-bottom:4px; color:#fef3c7; font-size:13px;';
-            p.innerHTML = `⚠️ ${a}`;
-            areasEl.appendChild(p);
-          });
-        }
-
-        // Detailed Rule Checklist
-        if (result.assessment && result.assessment.rule_evaluations && result.assessment.rule_evaluations.length > 0) {
-          const rTitle = document.createElement('div');
-          rTitle.style.cssText = 'font-weight:700; color:var(--text-muted); font-size:12px; margin-top:12px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;';
-          rTitle.textContent = 'Technique Rule Checklist:';
-          areasEl.appendChild(rTitle);
-
-          result.assessment.rule_evaluations.forEach(r => {
-            const row = document.createElement('div');
-            row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:12px;';
-            
-            const badgeColor = (r.status === 'PASS') ? '#10b981' : ((r.status === 'WARN') ? '#f59e0b' : ((r.status === 'FAIL') ? '#f43f5e' : '#6b7280'));
-            const valDisplay = (r.measured_value !== null && r.measured_value !== undefined) ? `${Number(r.measured_value).toFixed(1)}°` : 'Not Visible';
-            
-            row.innerHTML = `
-              <span style="color:var(--text-main);">${r.display_name}</span>
-              <span style="display:flex; gap:8px; align-items:center;">
-                <span style="font-family:var(--font-mono); color:${badgeColor};">${valDisplay}</span>
-                <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:${badgeColor}22; color:${badgeColor}; border:1px solid ${badgeColor}44;">${r.status}</span>
-              </span>
-            `;
-            areasEl.appendChild(row);
-          });
-        }
-
-        // Drills
-        if (result.feedback.drills && result.feedback.drills.length > 0) {
-          const dTitle = document.createElement('div');
-          dTitle.style.cssText = 'font-weight:700; color:#38bdf8; font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
-          dTitle.textContent = 'Recommended Drills:';
-          areasEl.appendChild(dTitle);
-          result.feedback.drills.forEach(d => {
-            const p = document.createElement('div');
-            p.style.cssText = 'margin-bottom:4px; color:#e0f2fe; font-size:13px;';
-            p.innerHTML = `🎯 <strong>${d.title}</strong>: ${d.instructions}`;
-            areasEl.appendChild(p);
-          });
-        }
+      // Strengths
+      if (feedback.strengths && feedback.strengths.length > 0) {
+        const sTitle = document.createElement('div');
+        sTitle.style.cssText = 'font-weight:700; color:#10b981; font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+        sTitle.textContent = 'Strengths Identified:';
+        areasEl.appendChild(sTitle);
+        feedback.strengths.forEach(s => {
+          const p = document.createElement('div');
+          p.style.cssText = 'margin-bottom:4px; color:#d1fae5; font-size:13px;';
+          p.innerHTML = `✅ ${s}`;
+          areasEl.appendChild(p);
+        });
       }
 
-      // 5. Latency info
+      // Areas for improvement
+      if (feedback.areas_for_improvement && feedback.areas_for_improvement.length > 0) {
+        const aTitle = document.createElement('div');
+        aTitle.style.cssText = 'font-weight:700; color:#f59e0b; font-size:12px; margin-top:12px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+        aTitle.textContent = 'Technique Observations & Areas for Improvement:';
+        areasEl.appendChild(aTitle);
+        feedback.areas_for_improvement.forEach(a => {
+          const p = document.createElement('div');
+          p.style.cssText = 'margin-bottom:4px; color:#fef3c7; font-size:13px;';
+          p.innerHTML = `⚠️ ${a}`;
+          areasEl.appendChild(p);
+        });
+      }
+
+      // Detailed Rule Checklist (Full transparency)
+      if (evals && evals.length > 0) {
+        const rTitle = document.createElement('div');
+        rTitle.style.cssText = 'font-weight:700; color:var(--text-muted); font-size:12px; margin-top:14px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;';
+        rTitle.textContent = `Individual Technique Checklist (${counts.total} checks):`;
+        areasEl.appendChild(rTitle);
+
+        evals.forEach(r => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:12px;';
+          
+          const badgeMeta = View ? View.statusMeta(r.status) : { label: r.status, color: '#6b7280' };
+          const badgeColor = badgeMeta.color;
+          const isAssessed = r.status === 'PASS' || r.status === 'WARN' || r.status === 'FAIL';
+          const valDisplay = isAssessed && r.measured_value !== null ? (View ? View.formatValue(r.measured_value, r.unit) : `${Number(r.measured_value).toFixed(1)}°`) : 'Not Assessed';
+          const rangeDisplay = View ? View.formatRange(r.expected_range, r.unit) : '';
+
+          row.innerHTML = `
+            <div>
+              <div style="color:var(--text-main); font-weight:500;">${r.display_name}</div>
+              <div style="font-size:10px; color:var(--text-dim); margin-top:1px;">
+                ${rangeDisplay ? `Target: ${rangeDisplay} • ` : ''}Phase: ${(r.phase || 'Execution').replace(/_/g, ' ')}
+                ${r.reason ? ` • <span style="color:#fca5a5;">${r.reason}</span>` : ''}
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center; text-align:right;">
+              <span style="font-family:var(--font-mono); color:${isAssessed ? badgeColor : 'var(--text-dim)'};">${valDisplay}</span>
+              <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:${badgeColor}22; color:${badgeColor}; border:1px solid ${badgeColor}44;">${badgeMeta.label}</span>
+            </div>
+          `;
+          areasEl.appendChild(row);
+        });
+      }
+
+      // 7. Recommended Drills (Guaranteed non-empty, no undefined: undefined)
+      const drills = View ? View.buildDrills(feedback, evals) : (feedback.drills || []);
+      if (drills && drills.length > 0) {
+        const dTitle = document.createElement('div');
+        dTitle.style.cssText = 'font-weight:700; color:#38bdf8; font-size:12px; margin-top:16px; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;';
+        dTitle.textContent = 'Recommended Technique Drills:';
+        areasEl.appendChild(dTitle);
+
+        const drillGrid = document.createElement('div');
+        drillGrid.className = 'drill-cards-grid';
+
+        drills.forEach(d => {
+          const card = document.createElement('div');
+          card.className = 'drill-card';
+          const dName = d.drill_name || d.name || 'Technique Drill';
+          const dDesc = d.description || d.instructions || d.details || 'Practice stroke execution with coach guidance.';
+          const dSource = d.source || (d.ruleId ? 'RULE' : 'AI');
+
+          card.innerHTML = `
+            <div class="drill-card-header">
+              <span class="drill-name">🎯 ${dName}</span>
+              <span class="drill-tag">${dSource}</span>
+            </div>
+            <div class="drill-desc">${dDesc}</div>
+          `;
+          drillGrid.appendChild(card);
+        });
+        areasEl.appendChild(drillGrid);
+      }
+
+      // 8. Latency info
       if (result.timings_ms) {
         document.getElementById('latencyInfo').textContent = 
-          `Shot: ${result.timings_ms.shot_recognition}ms | Pose: ${result.timings_ms.pose_estimation}ms | Total: ${result.timings_ms.total}ms`;
+          `Shot: ${result.timings_ms.shot_recognition || 0}ms | Pose: ${result.timings_ms.pose_estimation || 0}ms | Total: ${result.timings_ms.total || 0}ms`;
       }
     }
   </script>

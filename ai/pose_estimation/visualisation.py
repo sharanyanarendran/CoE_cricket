@@ -52,6 +52,7 @@ def render_overlay(video_path: Path, pose_result: dict[str, Any], phase_seg: dic
     handed = biomech.get("batsman_handedness", "RIGHT")
     front, back = ("right", "left") if handed == "LEFT" else ("left", "right")
 
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".raw.mp4")
     writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
     idx = 0

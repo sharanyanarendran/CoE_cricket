@@ -18,6 +18,8 @@ import logging
 import re
 from typing import Any
 
+from ai.assessment.evaluator import compute_summary_counts
+
 logger = logging.getLogger(__name__)
 
 UNVALIDATED_RULES_DISCLAIMER = (
@@ -111,8 +113,47 @@ def build_facts(assessment: dict[str, Any], context: dict[str, Any]) -> dict[str
         "batter_handedness": context.get("batsman_handedness"),
         "camera_view": context.get("camera_view"),
         "overall_assessment_status": assessment.get("overall_status"),
+        "summary_counts": compute_summary_counts(assessment.get("rule_evaluations", [])),
         "checks": evals,
     }
+
+
+def _label(e: dict[str, Any]) -> str:
+    return str(e.get("display_name") or e.get("rule_id") or "This check")
+
+
+def build_rule_drills(evaluations: list[dict[str, Any]], shot_name: str) -> list[dict[str, Any]]:
+    """One drill per FAIL/WARN rule. Always returns a well-formed drill (never missing name/description).
+
+    Description precedence: the rule's own coaching hint, else a generic practice prompt. Drills are
+    derived from unvalidated placeholder rules and say so; INSUFFICIENT_DATA rules never get a drill.
+    """
+    drills: list[dict[str, Any]] = []
+    for e in evaluations:
+        if e.get("status") not in ("FAIL", "WARN"):
+            continue
+        name = _label(e)
+        hint = (e.get("coaching_hint") or "").strip()
+        base = hint or (f"Practise the {shot_name} with a deliberate focus on {name.lower()}. "
+                        "Consult a qualified coach for personalised guidance.")
+        drills.append({
+            "drill_name": f"Focus Drill: {name}",
+            "description": base,
+            "rule_id": e.get("rule_id"),
+            "phase": e.get("phase"),
+            "addresses_status": e.get("status"),
+            "source": "RULE_COACHING_HINT" if hint else "GENERIC_FALLBACK",
+        })
+    return drills
+
+
+def _summary_sentence(shot_name: str, counts: dict[str, int]) -> str:
+    if counts["total"] == 0 or counts["PASS"] + counts["WARN"] + counts["FAIL"] == 0:
+        return (f"Analysis complete for {shot_name}. Insufficient biomechanical data was available for a "
+                f"detailed assessment ({counts['INSUFFICIENT_DATA']} of {counts['total']} checks could not be assessed).")
+    return (f"Analysis complete for {shot_name}. Of {counts['total']} technique checks: {counts['PASS']} passed, "
+            f"{counts['WARN']} borderline, {counts['FAIL']} failed, "
+            f"{counts['INSUFFICIENT_DATA']} could not be assessed.")
 
 
 def _build_deterministic_fallback(assessment_result: dict[str, Any], fallback_reason: str) -> dict[str, Any]:
@@ -120,49 +161,42 @@ def _build_deterministic_fallback(assessment_result: dict[str, Any], fallback_re
     shot_id = assessment_result.get("shot_id", "unknown shot")
     shot_name = str(shot_id).replace("_", " ")
     evaluations = assessment_result.get("rule_evaluations", [])
+    counts = compute_summary_counts(evaluations)
     passes = [e for e in evaluations if e.get("status") == "PASS"]
     fails = [e for e in evaluations if e.get("status") == "FAIL"]
     warns = [e for e in evaluations if e.get("status") == "WARN"]
     unknown = [e for e in evaluations if e.get("status") == "INSUFFICIENT_DATA"]
 
-    strengths = [f"{e['display_name']} is within the reference range." for e in passes]
-    improvements, drills, obs, phase_recs = [], [], [], []
+    strengths = [f"{_label(e)} is within the reference range." for e in passes]
+    improvements, obs, phase_recs = [], [], []
     for e in fails + warns:
         measured, expected = e.get("measured_value"), e.get("expected_range") or {}
         detail = ""
         if measured is not None and expected:
-            detail = f" Measured: {measured:.1f}, reference {expected.get('min')}–{expected.get('max')}."
+            unit = "°" if e.get("unit") == "degrees" else ""
+            detail = f" Measured: {measured:.1f}{unit}, reference {expected.get('min')}–{expected.get('max')}{unit}."
         sev = "needs attention" if e.get("status") == "FAIL" else "is slightly outside the reference range"
-        improvements.append(f"{e['display_name']} {sev}.{detail}")
-        drills.append({
-            "drill_name": f"Focus Drill: {e['display_name']}",
-            "description": e.get("coaching_hint") or (
-                f"Practise the {shot_name} focusing on {e['display_name'].lower()}. "
-                "Consult a qualified coach for personalised guidance."),
-        })
+        improvements.append(f"{_label(e)} {sev}.{detail}")
         if e.get("phase"):
             phase_recs.append({"phase": e["phase"], "recommendation": e.get("coaching_hint") or
-                               f"Review {e['display_name'].lower()} in this phase."})
+                               f"Review {_label(e).lower()} in this phase."})
     for e in passes + fails + warns:
         if e.get("measured_value") is not None:
-            obs.append(f"{e['display_name']}: {e['measured_value']:.1f} ({e['status']}).")
+            obs.append(f"{_label(e)}: {e['measured_value']:.1f} ({e['status']}).")
     if unknown:
-        improvements.append(f"{len(unknown)} check(s) could not be assessed because joints were not clearly visible.")
+        improvements.append(f"{len(unknown)} check(s) could not be assessed because joints were not clearly visible "
+                            f"or the required phase was not detected.")
 
-    if not strengths and not improvements:
-        summary = f"Analysis complete for {shot_name}. Insufficient biomechanical data was available for a detailed assessment."
-    else:
-        summary = (f"Analysis complete for {shot_name}. {len(passes)} technique checks passed, "
-                   f"{len(warns)} slightly outside range, {len(fails)} need attention.")
     return {
         "feedback_mode": "DETERMINISTIC_RULE_FALLBACK",
         "fallback_reason": fallback_reason,
-        "summary": summary,
+        "summary": _summary_sentence(shot_name, counts),
+        "summary_counts": counts,
         "strengths": strengths,
         "areas_for_improvement": improvements,
         "joint_angle_observations": obs,
         "phase_recommendations": phase_recs,
-        "drills": drills,
+        "drills": build_rule_drills(evaluations, shot_name),
         "confidence_and_limitations": LIMITATIONS,
         "technique_score_disclaimer": TECHNIQUE_SCORE_DISCLAIMER,
         "unvalidated_rules_disclaimer": UNVALIDATED_RULES_DISCLAIMER,
@@ -199,6 +233,7 @@ class GeminiFeedbackService:
                 "feedback_mode": "ABSTAINED_NO_ASSESSMENT",
                 "summary": "The shot could not be recognised with enough confidence, so no technique feedback is given.",
                 "strengths": [], "areas_for_improvement": [], "drills": [],
+                "summary_counts": compute_summary_counts([]),
                 "confidence_and_limitations": LIMITATIONS,
                 "technique_score_disclaimer": TECHNIQUE_SCORE_DISCLAIMER,
                 "unvalidated_rules_disclaimer": UNVALIDATED_RULES_DISCLAIMER,
@@ -216,15 +251,25 @@ class GeminiFeedbackService:
             bad = numeric_guard(data, facts)
             if bad:
                 raise ValueError(f"numeric guard rejected ungrounded numbers {bad[:5]}")
+            shot_name = str(assessment_result.get("shot_id", "shot")).replace("_", " ")
+            evals = assessment_result.get("rule_evaluations", [])
+            # Guaranteed rule-linked drills for every FAIL/WARN first; model drills are extras (validated, capped).
+            llm_drills = [
+                {"drill_name": str(d["drill_name"]).strip(), "description": str(d["description"]).strip(),
+                 "source": "LLM"}
+                for d in data.get("drills", [])
+                if isinstance(d, dict) and str(d.get("drill_name") or "").strip()
+                and str(d.get("description") or "").strip()
+            ][:3]
             return {
                 "feedback_mode": "LLM_GENERATED",
                 "summary": str(data.get("summary", "")),
+                "summary_counts": compute_summary_counts(evals),
                 "strengths": [str(s) for s in data.get("strengths", [])],
                 "areas_for_improvement": [str(s) for s in data.get("areas_for_improvement", [])],
                 "joint_angle_observations": [str(s) for s in data.get("joint_angle_observations", [])],
                 "phase_recommendations": [r for r in data.get("phase_recommendations", []) if isinstance(r, dict)],
-                "drills": [d for d in data.get("drills", []) if isinstance(d, dict) and "drill_name" in d
-                           and "description" in d],
+                "drills": build_rule_drills(evals, shot_name) + llm_drills,
                 "confidence_and_limitations": str(data.get("confidence_and_limitations") or LIMITATIONS),
                 "model": self._model,
                 "technique_score_disclaimer": TECHNIQUE_SCORE_DISCLAIMER,

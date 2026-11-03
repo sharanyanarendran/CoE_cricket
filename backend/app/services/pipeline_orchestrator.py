@@ -40,11 +40,18 @@ def overlay_path(settings: Settings, job_id: str) -> Path:
     return Path(settings.results_dir) / job_id / "overlay.mp4"
 
 
+def source_path(settings: Settings, job_id: str) -> Path:
+    """Path where the original uploaded video is retained for the interactive pose player."""
+    return Path(settings.results_dir) / job_id / "source.mp4"
+
+
 class AnalysisPipelineOrchestrator:
-    def __init__(self, job_manager: InMemoryJobManager, gemini_service: GeminiFeedbackService, settings: Settings):
+    def __init__(self, job_manager: InMemoryJobManager, gemini_service: GeminiFeedbackService, settings: Settings,
+                 history_service: Any = None):
         self._jobs = job_manager
         self._gemini = gemini_service
         self._settings = settings
+        self._history_service = history_service
 
     async def run(self, job_id: str, video_path: Path | None, context: dict[str, Any]) -> None:
         try:
@@ -65,8 +72,28 @@ class AnalysisPipelineOrchestrator:
         else:
             await self._run_production(job_id, video_path, context)
 
-    async def _finish(self, job_id: str, final: dict[str, Any], abstained: bool) -> None:
+    async def _finish(self, job_id: str, final: dict[str, Any], abstained: bool,
+                      video_path: Path | None = None) -> None:
+        # Optionally retain original video for the interactive pose player.
+        if video_path is not None and self._settings.retain_uploaded_video:
+            dest = source_path(self._settings, job_id)
+            try:
+                import shutil
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(video_path, dest)
+                logger.info("Retained source video for job %s -> %s", job_id, dest)
+                final = {**final, "video_url": f"/api/v1/analysis/{job_id}/video"}
+            except OSError as exc:
+                logger.warning("Could not retain source video for %s: %s", job_id, exc)
         self._persist(job_id, final)
+
+        # Decoupled historical persistence
+        if self._history_service is not None and getattr(self._settings, "history_enabled", True):
+            try:
+                await asyncio.to_thread(self._history_service.save_session, job_id, final, self._settings.results_dir)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Decoupled history persistence error for %s: %r", job_id, exc)
+
         status = "ABSTAINED" if abstained else "COMPLETED"
         await self._jobs.update_job(job_id, status, 100.0, status, result=final)
 
@@ -112,7 +139,7 @@ class AnalysisPipelineOrchestrator:
             "biomechanics": bio_result, "assessment": assessment, "feedback": feedback,
             "inference_mode": "MOCK", "player": self._player(context), "timings_ms": {},
         }
-        await self._finish(job_id, final, shot_result.get("status") == "ABSTAIN")
+        await self._finish(job_id, final, shot_result.get("status") == "ABSTAIN", video_path)
 
     # ------------------------- PRODUCTION -----------------------------
     @staticmethod
@@ -153,8 +180,10 @@ class AnalysisPipelineOrchestrator:
         await u(job_id, "ASSESSING_TECHNIQUE", 80.0, "ASSESSING_TECHNIQUE")
         # Poor video quality or failed segmentation => do not assert technique findings.
         if not quality.get("usable", True) or not phases.get("segmentation_valid", False):
+            why = (phases.get("invalidity_reason") if quality.get("usable", True)
+                   else "Video quality check failed: " + ", ".join(quality.get("flags", [])))
             bio = {**bio, "metrics": [{**m, "valid": False, "value": None,
-                                       "invalidity_reason": "Video quality / segmentation check failed."}
+                                       "invalidity_reason": why or "Video quality / segmentation check failed."}
                                       for m in bio.get("metrics", [])]}
         assessment = await timed("assessment", ai.assessment.assess, shot, bio, ctx)
 
@@ -176,6 +205,7 @@ class AnalysisPipelineOrchestrator:
         timings["total"] = round(sum(timings.values()), 1)
 
         warnings = list(quality.get("flags", []))
+        warnings += [w["code"] for w in phases.get("warnings", []) if isinstance(w, dict) and "code" in w]
         if shot.get("status") == "ABSTAIN":
             warnings.append(f"SHOT_ABSTAINED:{shot.get('abstain_reason')}")
         final = {
@@ -186,7 +216,7 @@ class AnalysisPipelineOrchestrator:
             "model_versions": {"shot": ai.shot_model_version, "pose": ai.pose_weights,
                                "rules": assessment.get("rules_version")},
         }
-        await self._finish(job_id, final, shot.get("status") == "ABSTAIN")
+        await self._finish(job_id, final, shot.get("status") == "ABSTAIN", video_path)
 
 
 def _slim_pose(pose: dict[str, Any], ndigits: int = 4) -> dict[str, Any]:

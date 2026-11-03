@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://criclens.app/contracts/session.schema.json",
+  "title": "HistorySession",
+  "version": "1.0.0",
+  "description": "Schema for a single historical batting analysis session record.",
+  "type": "object",
+  "required": [
+    "session_id",
+    "analysed_at",
+    "shot_status",
+    "overall_status"
+  ],
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "description": "Unique identifier of the analysis session, matching job_id"
+    },
+    "player_id": {
+      "type": ["string", "null"],
+      "description": "Identifier of the player or null if unassigned"
+    },
+    "analysed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of analysis completion"
+    },
+    "shot_id": {
+      "type": ["string", "null"],
+      "description": "Predicted shot category identifier"
+    },
+    "shot_display": {
+      "type": ["string", "null"],
+      "description": "Human-readable shot display name"
+    },
+    "shot_confidence": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "shot_status": {
+      "type": "string",
+      "enum": ["RECOGNIZED", "ABSTAIN"]
+    },
+    "overall_status": {
+      "type": "string",
+      "enum": ["COMPLETED", "ABSTAINED", "FAILED"]
+    },
+    "inference_mode": {
+      "type": "string",
+      "enum": ["MOCK", "PRODUCTION_LOCAL", "PRODUCTION_GPU"]
+    },
+    "retained": {
+      "type": "integer",
+      "enum": [0, 1],
+      "description": "1 if original video is retained on disk, 0 otherwise"
+    },
+    "pass_count": { "type": "integer", "minimum": 0 },
+    "warn_count": { "type": "integer", "minimum": 0 },
+    "fail_count": { "type": "integer", "minimum": 0 },
+    "na_count": { "type": "integer", "minimum": 0 },
+    "total_checks": { "type": "integer", "minimum": 0 },
+    "player_height_cm": { "type": ["number", "null"] },
+    "player_weight_kg": { "type": ["number", "null"] },
+    "batsman_handedness": { "type": "string", "enum": ["RIGHT", "LEFT", "UNKNOWN"] },
+    "camera_view": {
+      "type": "string",
+      "enum": ["SIDE_ON_OFF_SIDE", "SIDE_ON_LEG_SIDE", "FRONT_ON", "OBLIQUE_45", "REAR_VIEW", "UNSPECIFIED"]
+    },
+    "timings_total_ms": { "type": ["number", "null"], "minimum": 0.0 }
+  }
+}

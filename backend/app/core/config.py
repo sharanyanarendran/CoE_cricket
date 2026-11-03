@@ -60,6 +60,22 @@ class Settings(BaseSettings):
     # Temp file cleanup
     temp_dir: str = "/tmp/criclens"
 
+    # Video Retention (Stage 2 — Video Playback with Pose Overlay)
+    # When True, the original uploaded video is copied to data/results/<job_id>/source.mp4
+    # so the interactive Canvas player can serve it as the primary source.
+    # Set to False only if disk space is very constrained; overlay.mp4 will be used as fallback.
+    retain_uploaded_video: bool = True
+
+    # Cleanup lifecycle — directories whose source.mp4 is still retained are never deleted
+    # until their retention window expires.
+    cleanup_interval_seconds: int = 600  # 10 minutes between cleanup sweeps
+    video_retention_days: int = 7        # Source video kept this many days after analysis
+
+    # History & Performance Tracking (Stage 3)
+    history_enabled: bool = True
+    history_db_path: str = "data/criclens_history.db"
+    history_retention_days: int = 30
+
     # CORS
     allowed_origins: list[str] = ["http://localhost:3000", "http://localhost:8081"]
 

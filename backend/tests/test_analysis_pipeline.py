@@ -49,6 +49,10 @@ class TestAnalysisApi:
                 assert "biomechanics" in job_status["result"]
                 assert "assessment" in job_status["result"]
                 assert "feedback" in job_status["result"]
+                assert "video_url" in job_status["result"]
+                vid_resp = client.get(job_status["result"]["video_url"])
+                assert vid_resp.status_code == 200
+                assert vid_resp.headers["accept-ranges"] == "bytes"
                 break
         else:
             pytest.fail("Job did not finish in expected timeframe")
