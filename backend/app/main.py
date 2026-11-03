@@ -147,6 +147,19 @@ def create_app() -> FastAPI:
     app.include_router(manifest.router, prefix=prefix)
     app.include_router(history.router, prefix=prefix)
 
+    # ── Ghost Overlay: serve canonical benchmark profiles ──────────────────
+    from fastapi.responses import FileResponse
+    from fastapi import HTTPException
+
+    _BENCHMARK_PATH = Path(__file__).resolve().parents[2] / "data" / "benchmarks" / "canonical_kinematic_profiles.json"
+
+    @app.get("/api/v1/benchmarks/kinematic-profiles", include_in_schema=True,
+             summary="Canonical kinematic profiles for Ghost Overlay DTW comparison")
+    async def get_kinematic_profiles():
+        if not _BENCHMARK_PATH.exists():
+            raise HTTPException(status_code=404, detail="Benchmark profiles not found.")
+        return FileResponse(str(_BENCHMARK_PATH), media_type="application/json")
+
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():
         from fastapi.staticfiles import StaticFiles

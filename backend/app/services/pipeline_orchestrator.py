@@ -134,9 +134,11 @@ class AnalysisPipelineOrchestrator:
         await asyncio.sleep(0.05)
         await u(job_id, "GENERATING_FEEDBACK", 95.0, "GENERATING_FEEDBACK")
         feedback = await self._gemini.generate_feedback(assessment, {**context, "shot_result": shot_result})
+        vuln = _run_vulnerability(assessment, shot_result)
         final = {
             "shot_result": shot_result, "pose_result": pose_result, "phase_segmentation": phase_result,
             "biomechanics": bio_result, "assessment": assessment, "feedback": feedback,
+            "vulnerability_report": vuln,
             "inference_mode": "MOCK", "player": self._player(context), "timings_ms": {},
         }
         await self._finish(job_id, final, shot_result.get("status") == "ABSTAIN", video_path)
@@ -208,9 +210,11 @@ class AnalysisPipelineOrchestrator:
         warnings += [w["code"] for w in phases.get("warnings", []) if isinstance(w, dict) and "code" in w]
         if shot.get("status") == "ABSTAIN":
             warnings.append(f"SHOT_ABSTAINED:{shot.get('abstain_reason')}")
+        vuln = _run_vulnerability(assessment, shot)
         final = {
             "shot_result": shot, "pose_result": _slim_pose(pose), "phase_segmentation": phases,
             "biomechanics": bio, "assessment": assessment, "feedback": feedback,
+            "vulnerability_report": vuln,
             "inference_mode": self._settings.inference_mode, "overlay_url": overlay_url,
             "quality": quality, "warnings": warnings, "timings_ms": timings, "player": self._player(context),
             "model_versions": {"shot": ai.shot_model_version, "pose": ai.pose_weights,
@@ -227,3 +231,20 @@ def _slim_pose(pose: dict[str, Any], ndigits: int = 4) -> dict[str, Any]:
             {**k, "x_norm": round(k["x_norm"], ndigits), "y_norm": round(k["y_norm"], ndigits),
              "confidence": round(k["confidence"], 3)} for k in f["keypoints"]]})
     return {**pose, "frames": frames}
+
+
+def _run_vulnerability(assessment: dict[str, Any], shot_result: dict[str, Any]) -> dict[str, Any]:
+    """Safe wrapper — vulnerability analysis must never break the main pipeline."""
+    try:
+        from ai.assessment.vulnerability_analyst import analyse_vulnerabilities
+        return analyse_vulnerabilities(assessment, shot_result)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Vulnerability analysis failed (non-fatal): %r", exc)
+        return {
+            "overall_exposure": "UNKNOWN",
+            "coaching_headline": "Vulnerability analysis unavailable.",
+            "threat_zones": [],
+            "dismissed_by_profile": "—",
+            "zones_fired": 0,
+            "analysis_note": f"Error during analysis: {exc}",
+        }

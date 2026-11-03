@@ -1199,6 +1199,9 @@
           <div style="font-size:11px; color:var(--text-dim); text-align:right;" id="latencyInfo">
             Pipeline Latency: --
           </div>
+
+          <!-- Opponent Intelligence / Vulnerability Report -->
+          <div id="vulnerabilityPanel"></div>
         </div>
       </div>
     </div>
@@ -1483,6 +1486,7 @@
             phases: (result.phase_segmentation && result.phase_segmentation.phases) || [],
             biomechanics: result.biomechanics || {},
             assessment: result.assessment || {},
+            shotResult: result.shot_result || {},
             jobId: jobId || '',
           });
         }
@@ -1766,6 +1770,82 @@
       if (result.timings_ms) {
         document.getElementById('latencyInfo').textContent = 
           `Shot: ${result.timings_ms.shot_recognition || 0}ms | Pose: ${result.timings_ms.pose_estimation || 0}ms | Total: ${result.timings_ms.total || 0}ms`;
+      }
+
+      // 9. Vulnerability Intelligence Panel
+      const vuln = result.vulnerability_report || {};
+      const vulnPanel = document.getElementById('vulnerabilityPanel');
+      if (vulnPanel) {
+        vulnPanel.innerHTML = '';
+        const zones = vuln.threat_zones || [];
+        const exposure = vuln.overall_exposure || 'UNKNOWN';
+        const exposureColors = {
+          CRITICAL: { bg: 'rgba(244,63,94,0.12)', border: 'rgba(244,63,94,0.4)', text: '#f43f5e', icon: '🔴' },
+          HIGH:     { bg: 'rgba(245,158,11,0.10)', border: 'rgba(245,158,11,0.35)', text: '#f59e0b', icon: '🟠' },
+          MODERATE: { bg: 'rgba(59,130,246,0.10)', border: 'rgba(59,130,246,0.3)', text: '#60a5fa', icon: '🟡' },
+          LOW:      { bg: 'rgba(16,185,129,0.10)', border: 'rgba(16,185,129,0.3)', text: '#10b981', icon: '🟢' },
+          UNKNOWN:  { bg: 'rgba(107,114,128,0.10)', border: 'rgba(107,114,128,0.3)', text: '#9ca3af', icon: '⬜' },
+        };
+        const ec = exposureColors[exposure] || exposureColors.UNKNOWN;
+
+        let html = `
+          <div style="background:${ec.bg}; border:1px solid ${ec.border}; border-radius:14px; padding:20px; margin-top:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:20px;">🎯</span>
+                <div>
+                  <div style="font-family:var(--font-display,sans-serif); font-weight:700; font-size:16px; color:var(--text-main);">Opponent Intelligence Report</div>
+                  <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Know your blind spots before opponents exploit them</div>
+                </div>
+              </div>
+              <span style="font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; background:${ec.bg}; color:${ec.text}; border:1px solid ${ec.border};">${ec.icon} ${exposure} EXPOSURE</span>
+            </div>
+            <div style="font-size:13px; color:${ec.text}; font-weight:600; margin-bottom:14px;">${vuln.coaching_headline || ''}</div>`;
+
+        if (zones.length === 0) {
+          html += `<div style="color:var(--text-dim); font-size:13px; padding:8px 0;">${vuln.analysis_note || 'No vulnerability patterns triggered at current confidence level.'}</div>`;
+        } else {
+          const riskOrder = { CRITICAL: 0, HIGH: 1, MODERATE: 2, LOW: 3 };
+          const riskColor = { CRITICAL: '#f43f5e', HIGH: '#f59e0b', MODERATE: '#60a5fa', LOW: '#10b981' };
+          zones.forEach(function(z) {
+            const rc = riskColor[z.risk_level] || '#9ca3af';
+            const barW = Math.min(100, z.risk_score) + '%';
+            html += `
+              <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:14px 16px; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                  <div style="font-weight:700; font-size:13px; color:var(--text-main);">${z.label}</div>
+                  <span style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:${rc}22; color:${rc}; border:1px solid ${rc}44;">${z.risk_level} · ${z.risk_score}</span>
+                </div>
+                <div style="height:3px; background:rgba(255,255,255,0.08); border-radius:2px; margin-bottom:10px;">
+                  <div style="height:3px; width:${barW}; background:${rc}; border-radius:2px; transition:width 0.8s ease;"></div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:11px;">
+                  <div>
+                    <div style="color:var(--text-dim); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px;">Bowling Plan</div>
+                    <div style="color:#e2e8f0; line-height:1.5;">${z.bowling_plan}</div>
+                  </div>
+                  <div>
+                    <div style="color:var(--text-dim); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px;">Your Counter-Move</div>
+                    <div style="color:#d1fae5; line-height:1.5;">${z.counter_measure}</div>
+                    <div style="margin-top:6px; color:var(--text-dim); font-size:10px;">⚠️ Root cause: ${z.root_flaw || 'biomechanical deviation'}</div>
+                    <div style="color:#fca5a5; font-size:10px; margin-top:2px;">📋 Field: ${z.field_setting}</div>
+                  </div>
+                </div>
+                <div style="margin-top:8px; padding:6px 10px; background:rgba(244,63,94,0.08); border-radius:6px; font-size:11px; color:#fca5a5;">
+                  🎯 Dismissal risk: <strong>${z.dismissed_by}</strong>
+                </div>
+              </div>`;
+          });
+          if (vuln.dismissed_by_profile) {
+            html += `<div style="margin-top:10px; padding:10px 14px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:8px; font-size:12px; color:#fef3c7;">
+              🔍 <strong>Primary dismissal profile:</strong> ${vuln.dismissed_by_profile}
+            </div>`;
+          }
+          html += `<div style="margin-top:10px; font-size:10px; color:var(--text-dim); font-style:italic;">${vuln.analysis_note || ''}</div>`;
+        }
+
+        html += '</div>';
+        vulnPanel.innerHTML = html;
       }
     }
   </script>

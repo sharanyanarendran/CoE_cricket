@@ -1,0 +1,242 @@
+{
+  "_meta": {
+    "description": "Idealised normalised joint-angle profiles per batting phase for the 5 most common CricLens shot types. Used by the Ghost Overlay DTW comparator in pose_player.js. Values are 2D image-plane angle estimates derived from coaching literature and biomechanics research. NOT empirically validated — for demonstration and developmental purposes only.",
+    "units": "degrees",
+    "joints": ["front_knee", "front_elbow", "trunk_lean", "hip_shoulder_sep", "back_knee", "wrist_angle"],
+    "phases": ["STANCE", "BACKLIFT", "STRIDE", "SHOT_EXECUTION", "FOLLOW_THROUGH"],
+    "handedness": "RIGHT",
+    "coordinate_note": "Angles are defined for a right-handed batter facing the camera from the off-side (SIDE_ON_OFF_SIDE view). Trunk lean is degrees from vertical, positive = leaning towards off."
+  },
+  "shot_profiles": {
+    "cover_drive": {
+      "display_name": "Cover Drive",
+      "profile_description": "Front-foot drive through the covers — requires full extension, high elbow, and deep front knee bend.",
+      "phases": {
+        "STANCE": {
+          "front_knee": 170,
+          "front_elbow": 145,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 10,
+          "back_knee": 175,
+          "wrist_angle": 160
+        },
+        "BACKLIFT": {
+          "front_knee": 168,
+          "front_elbow": 130,
+          "trunk_lean": 8,
+          "hip_shoulder_sep": 25,
+          "back_knee": 160,
+          "wrist_angle": 140
+        },
+        "STRIDE": {
+          "front_knee": 140,
+          "front_elbow": 115,
+          "trunk_lean": 15,
+          "hip_shoulder_sep": 40,
+          "back_knee": 145,
+          "wrist_angle": 130
+        },
+        "SHOT_EXECUTION": {
+          "front_knee": 155,
+          "front_elbow": 135,
+          "trunk_lean": 20,
+          "hip_shoulder_sep": 15,
+          "back_knee": 140,
+          "wrist_angle": 170
+        },
+        "FOLLOW_THROUGH": {
+          "front_knee": 160,
+          "front_elbow": 160,
+          "trunk_lean": 12,
+          "hip_shoulder_sep": 5,
+          "back_knee": 155,
+          "wrist_angle": 175
+        }
+      }
+    },
+    "lofted_drive": {
+      "display_name": "Lofted Drive",
+      "profile_description": "Aerial front-foot drive — requires a slightly more open blade and upward swing path at contact.",
+      "phases": {
+        "STANCE": {
+          "front_knee": 170,
+          "front_elbow": 145,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 10,
+          "back_knee": 175,
+          "wrist_angle": 155
+        },
+        "BACKLIFT": {
+          "front_knee": 165,
+          "front_elbow": 125,
+          "trunk_lean": 10,
+          "hip_shoulder_sep": 30,
+          "back_knee": 155,
+          "wrist_angle": 135
+        },
+        "STRIDE": {
+          "front_knee": 135,
+          "front_elbow": 110,
+          "trunk_lean": 18,
+          "hip_shoulder_sep": 45,
+          "back_knee": 140,
+          "wrist_angle": 125
+        },
+        "SHOT_EXECUTION": {
+          "front_knee": 148,
+          "front_elbow": 120,
+          "trunk_lean": 25,
+          "hip_shoulder_sep": 20,
+          "back_knee": 135,
+          "wrist_angle": 165
+        },
+        "FOLLOW_THROUGH": {
+          "front_knee": 155,
+          "front_elbow": 155,
+          "trunk_lean": 10,
+          "hip_shoulder_sep": 8,
+          "back_knee": 150,
+          "wrist_angle": 170
+        }
+      }
+    },
+    "pull": {
+      "display_name": "Pull Shot",
+      "profile_description": "Back-foot cross-bat shot to leg — requires rapid weight transfer back, rotation and solid head position.",
+      "phases": {
+        "STANCE": {
+          "front_knee": 170,
+          "front_elbow": 145,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 10,
+          "back_knee": 175,
+          "wrist_angle": 158
+        },
+        "BACKLIFT": {
+          "front_knee": 172,
+          "front_elbow": 120,
+          "trunk_lean": 0,
+          "hip_shoulder_sep": 35,
+          "back_knee": 150,
+          "wrist_angle": 130
+        },
+        "STRIDE": {
+          "front_knee": 175,
+          "front_elbow": 110,
+          "trunk_lean": -5,
+          "hip_shoulder_sep": 50,
+          "back_knee": 120,
+          "wrist_angle": 115
+        },
+        "SHOT_EXECUTION": {
+          "front_knee": 170,
+          "front_elbow": 130,
+          "trunk_lean": 0,
+          "hip_shoulder_sep": 10,
+          "back_knee": 125,
+          "wrist_angle": 150
+        },
+        "FOLLOW_THROUGH": {
+          "front_knee": 165,
+          "front_elbow": 160,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 5,
+          "back_knee": 145,
+          "wrist_angle": 165
+        }
+      }
+    },
+    "sweep": {
+      "display_name": "Sweep Shot",
+      "profile_description": "Kneeling horizontal-bat sweep to spin — deep front knee bend, low COG, strong top-hand control.",
+      "phases": {
+        "STANCE": {
+          "front_knee": 170,
+          "front_elbow": 145,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 10,
+          "back_knee": 175,
+          "wrist_angle": 158
+        },
+        "BACKLIFT": {
+          "front_knee": 160,
+          "front_elbow": 130,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 20,
+          "back_knee": 160,
+          "wrist_angle": 140
+        },
+        "STRIDE": {
+          "front_knee": 80,
+          "front_elbow": 105,
+          "trunk_lean": 30,
+          "hip_shoulder_sep": 55,
+          "back_knee": 90,
+          "wrist_angle": 120
+        },
+        "SHOT_EXECUTION": {
+          "front_knee": 75,
+          "front_elbow": 120,
+          "trunk_lean": 25,
+          "hip_shoulder_sep": 20,
+          "back_knee": 85,
+          "wrist_angle": 145
+        },
+        "FOLLOW_THROUGH": {
+          "front_knee": 100,
+          "front_elbow": 145,
+          "trunk_lean": 15,
+          "hip_shoulder_sep": 10,
+          "back_knee": 110,
+          "wrist_angle": 160
+        }
+      }
+    },
+    "hook": {
+      "display_name": "Hook Shot",
+      "profile_description": "Back-foot shot to a bouncer at head height — rapid back-foot pivot, extended arms, ball struck in front of face.",
+      "phases": {
+        "STANCE": {
+          "front_knee": 170,
+          "front_elbow": 145,
+          "trunk_lean": 5,
+          "hip_shoulder_sep": 10,
+          "back_knee": 175,
+          "wrist_angle": 158
+        },
+        "BACKLIFT": {
+          "front_knee": 168,
+          "front_elbow": 115,
+          "trunk_lean": 2,
+          "hip_shoulder_sep": 30,
+          "back_knee": 145,
+          "wrist_angle": 125
+        },
+        "STRIDE": {
+          "front_knee": 172,
+          "front_elbow": 105,
+          "trunk_lean": -8,
+          "hip_shoulder_sep": 55,
+          "back_knee": 115,
+          "wrist_angle": 110
+        },
+        "SHOT_EXECUTION": {
+          "front_knee": 168,
+          "front_elbow": 140,
+          "trunk_lean": 0,
+          "hip_shoulder_sep": 15,
+          "back_knee": 118,
+          "wrist_angle": 155
+        },
+        "FOLLOW_THROUGH": {
+          "front_knee": 162,
+          "front_elbow": 155,
+          "trunk_lean": 8,
+          "hip_shoulder_sep": 5,
+          "back_knee": 140,
+          "wrist_angle": 168
+        }
+      }
+    }
+  }
+}

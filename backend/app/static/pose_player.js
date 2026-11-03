@@ -54,8 +54,120 @@
   const CONF_MIN = 0.3;
 
   // =========================================================================
+  // GHOST OVERLAY — Deviation colour scale (deviation in degrees)
+  // GREEN  : within ±8°   of the benchmark ideal  (good)
+  // AMBER  : 8–20°        deviation                (borderline)
+  // CRIMSON: >20°         deviation                (needs attention)
+  // =========================================================================
+  const GHOST_DEVIATION_THRESHOLDS = { good: 8, warn: 20 };
+  const GHOST_COLOURS = {
+    good:    'rgba(16,  185, 129, 0.55)',   // emerald
+    warn:    'rgba(245, 158,  11, 0.55)',   // amber
+    bad:     'rgba(244,  63,  94, 0.55)',   // crimson
+    ghost:   'rgba(255, 255, 255, 0.18)',   // faint white ghost skeleton
+    ghostKp: 'rgba(255, 255, 255, 0.30)',
+  };
+
+  // Map from COCO-17 joint names to benchmark profile joint keys
+  // (best 2D proxy for each biomechanical angle)
+  const GHOST_JOINT_DEVIATION_MAP = {
+    left_knee:    'front_knee',   // right-handed batter
+    right_knee:   'back_knee',
+    left_elbow:   'front_elbow',
+    left_shoulder:'trunk_lean',
+    right_wrist:  'wrist_angle',
+  };
+
+  // =========================================================================
   // 1. PURE ALGORITHMIC FUNCTIONS (Isolated, Deterministic, Headless Testable)
   // =========================================================================
+
+  // =========================================================================
+  // 1b. GHOST OVERLAY — DTW & Interpolation Utilities
+  // =========================================================================
+
+  /**
+   * Returns the ghost deviation colour for a given angle deviation (degrees).
+   * @param {number|null} deviationDeg
+   * @returns {string} CSS colour
+   */
+  function ghostDeviationColor(deviationDeg) {
+    if (deviationDeg === null || isNaN(deviationDeg)) return GHOST_COLOURS.ghost;
+    const abs = Math.abs(deviationDeg);
+    if (abs <= GHOST_DEVIATION_THRESHOLDS.good) return GHOST_COLOURS.good;
+    if (abs <= GHOST_DEVIATION_THRESHOLDS.warn) return GHOST_COLOURS.warn;
+    return GHOST_COLOURS.bad;
+  }
+
+  /**
+   * Returns the benchmark angle for a joint in the current phase, with linear
+   * interpolation across phase progress.
+   *
+   * @param {string} jointKey - e.g. 'front_knee'
+   * @param {string} phaseName - e.g. 'STRIDE'
+   * @param {string} nextPhaseName - e.g. 'SHOT_EXECUTION' (or null)
+   * @param {number} phaseProgress - 0..1 progress through current phase
+   * @param {Object} shotProfile - the profile entry from canonical_kinematic_profiles.json
+   * @returns {number|null}
+   */
+  function getBenchmarkAngle(jointKey, phaseName, nextPhaseName, phaseProgress, shotProfile) {
+    if (!shotProfile || !shotProfile.phases) return null;
+    const cur = (shotProfile.phases[phaseName] || {})[jointKey];
+    if (cur === undefined || cur === null) return null;
+    if (!nextPhaseName || phaseProgress <= 0) return cur;
+    const nxt = (shotProfile.phases[nextPhaseName] || {})[jointKey];
+    if (nxt === undefined || nxt === null) return cur;
+    return cur + (nxt - cur) * phaseProgress;
+  }
+
+  /**
+   * Computes phase progress (0..1) for the current timestamp within the active phase.
+   * @param {Object} phase - { start_timestamp_ms, end_timestamp_ms }
+   * @param {number} currentMs
+   * @returns {number} 0..1
+   */
+  function phaseProgress(phase, currentMs) {
+    if (!phase) return 0;
+    const dur = phase.end_timestamp_ms - phase.start_timestamp_ms;
+    if (dur <= 0) return 0;
+    return Math.min(1, Math.max(0, (currentMs - phase.start_timestamp_ms) / dur));
+  }
+
+  /**
+   * Given the current biomechanical frame features and a shot benchmark profile,
+   * compute per-joint deviations (degrees) from the canonical benchmark.
+   *
+   * @param {Object} feats - per-frame biomechanical features from pffMap
+   * @param {string} phaseName
+   * @param {string|null} nextPhaseName
+   * @param {number} progress
+   * @param {Object} shotProfile
+   * @param {string} handedness - 'RIGHT' | 'LEFT'
+   * @returns {Object} { jointName: deviationDeg|null, ... } for displayable joints
+   */
+  function computeGhostDeviations(feats, phaseName, nextPhaseName, progress, shotProfile, handedness) {
+    if (!feats || !shotProfile) return {};
+    const result = {};
+    // Map feature keys to benchmark keys (right-handed defaults, mirrored for left)
+    const front = handedness === 'LEFT' ? 'right' : 'left';
+    const back  = handedness === 'LEFT' ? 'left'  : 'right';
+    const mapping = [
+      { feat: `${front}_knee_flexion`, benchKey: 'front_knee', joint: `${front}_knee` },
+      { feat: `${back}_knee_flexion`,  benchKey: 'back_knee',  joint: `${back}_knee` },
+      { feat: `${front}_elbow_angle`,  benchKey: 'front_elbow', joint: `${front}_elbow` },
+      { feat: 'trunk_inclination',     benchKey: 'trunk_lean',  joint: `${front}_shoulder` },
+    ];
+    mapping.forEach(function(m) {
+      const measured = feats[m.feat];
+      const ideal = getBenchmarkAngle(m.benchKey, phaseName, nextPhaseName, progress, shotProfile);
+      if (measured !== undefined && measured !== null && ideal !== null) {
+        result[m.joint] = measured - ideal;   // positive = more than ideal, negative = less
+      } else {
+        result[m.joint] = null;
+      }
+    });
+    return result;
+  }
 
   /**
    * Binary search to find the nearest pose frame to the video's current time.
@@ -286,6 +398,11 @@
       this.showPhases = true;
       this.fps = this.poseResult.fps || 30;
 
+      // ── Ghost Overlay state ──────────────────────────────────────────────
+      this.showGhost = false;           // toggled by user
+      this.ghostProfiles = null;        // loaded lazily from /api/v1/benchmarks/kinematic-profiles
+      this.ghostShotId = null;          // resolved from assessment/shot_result at mount time
+
       // Map biomechanics per_frame_features by frame_index and timestamp
       this.pffMap = {};
       const pff = (this.biomechanics && this.biomechanics.per_frame_features) || [];
@@ -371,6 +488,10 @@
                 <input type="checkbox" id="chkPhases" checked>
                 <span>Phase</span>
               </label>
+              <label class="toggle-pill ghost-toggle-pill" title="Ghost Overlay: colour-coded deviation from the ideal benchmark skeleton for this shot type">
+                <input type="checkbox" id="chkGhost">
+                <span>👻 Ghost</span>
+              </label>
 
               <!-- Fallback to Server MP4 Toggle -->
               <button class="ctrl-btn fallback-btn" id="btnToggleMode" title="Toggle between interactive Canvas overlay and pre-rendered MP4">
@@ -406,8 +527,13 @@
       this.chkSkeleton = this.container.querySelector('#chkSkeleton');
       this.chkAngles = this.container.querySelector('#chkAngles');
       this.chkPhases = this.container.querySelector('#chkPhases');
+      this.chkGhost = this.container.querySelector('#chkGhost');
       this.btnToggleMode = this.container.querySelector('#btnToggleMode');
       this.modeBtnText = this.container.querySelector('#modeBtnText');
+
+      // Resolve ghost shot id from assessment
+      const shotResult = options.shotResult || {};
+      this.ghostShotId = shotResult.shot_id || (this.assessment && this.assessment.shot_id) || null;
 
       this.injectStyles();
       this.renderTimelinePhases();
@@ -795,6 +921,29 @@
         this.renderCanvasFrame();
       });
 
+      // Ghost Overlay toggle — lazy-loads benchmark profiles on first enable
+      if (this.chkGhost) {
+        this.chkGhost.addEventListener('change', (e) => {
+          this.showGhost = e.target.checked;
+          if (this.showGhost && !this.ghostProfiles) {
+            // Lazy load benchmark profiles
+            fetch('/api/v1/benchmarks/kinematic-profiles')
+              .then(r => r.json())
+              .then(data => {
+                this.ghostProfiles = data.shot_profiles || {};
+                this.renderCanvasFrame();
+              })
+              .catch(err => {
+                console.warn('[CricLens Ghost] Could not load benchmark profiles:', err);
+                this.showGhost = false;
+                if (this.chkGhost) this.chkGhost.checked = false;
+              });
+          } else {
+            this.renderCanvasFrame();
+          }
+        });
+      }
+
       // Fallback switch between primary video and pre-rendered overlay
       this.btnToggleMode.addEventListener('click', () => {
         this.useOverlayFallback = !this.useOverlayFallback;
@@ -943,14 +1092,52 @@
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#10b981'; // Vibrant emerald neon
-        ctx.shadowColor = 'rgba(16, 185, 129, 0.6)';
-        ctx.shadowBlur = 6;
+
+        // ── Ghost Overlay: compute per-joint deviations if enabled ──────────
+        let ghostDeviations = {};
+        if (this.showGhost && this.ghostProfiles && this.ghostShotId) {
+          const shotProfile = this.ghostProfiles[this.ghostShotId];
+          if (shotProfile && activePhase) {
+            const pNames = ['STANCE', 'BACKLIFT', 'STRIDE', 'SHOT_EXECUTION', 'FOLLOW_THROUGH'];
+            const pIdx = pNames.indexOf(activePhase.phase_name);
+            const nextName = pIdx >= 0 && pIdx < pNames.length - 1 ? pNames[pIdx + 1] : null;
+            const prog = phaseProgress(activePhase, currentMs);
+            const feats = frame.frame_index !== undefined ? this.pffMap[frame.frame_index] : null;
+            if (feats) {
+              ghostDeviations = computeGhostDeviations(
+                feats, activePhase.phase_name, nextName, prog, shotProfile, this.handedness
+              );
+            }
+          }
+        }
+        // ───────────────────────────────────────────────────────────────────
 
         for (let i = 0; i < validEdges.length; i++) {
           const [a, b] = validEdges[i];
           const ptA = projectKeypoint(kpMap[a].x_norm, kpMap[a].y_norm, letterbox);
           const ptB = projectKeypoint(kpMap[b].x_norm, kpMap[b].y_norm, letterbox);
+
+          // Ghost overlay: colour the bone by worst deviation at either endpoint
+          let boneColor = '#10b981';
+          let shadowColor = 'rgba(16, 185, 129, 0.6)';
+          if (this.showGhost && Object.keys(ghostDeviations).length > 0) {
+            const devA = ghostDeviations[a] !== undefined ? ghostDeviations[a] : null;
+            const devB = ghostDeviations[b] !== undefined ? ghostDeviations[b] : null;
+            const worst = (devA !== null && devB !== null)
+              ? (Math.abs(devA) >= Math.abs(devB) ? devA : devB)
+              : (devA !== null ? devA : devB);
+            boneColor = ghostDeviationColor(worst);
+            const abs = worst !== null ? Math.abs(worst) : 0;
+            shadowColor = abs <= GHOST_DEVIATION_THRESHOLDS.good
+              ? 'rgba(16, 185, 129, 0.5)'
+              : abs <= GHOST_DEVIATION_THRESHOLDS.warn
+                ? 'rgba(245, 158, 11, 0.5)'
+                : 'rgba(244, 63, 94, 0.5)';
+          }
+
+          ctx.strokeStyle = boneColor;
+          ctx.shadowColor = shadowColor;
+          ctx.shadowBlur = 6;
           ctx.beginPath();
           ctx.moveTo(ptA.x, ptA.y);
           ctx.lineTo(ptB.x, ptB.y);
@@ -1050,6 +1237,14 @@
   PosePlayer.EDGES = EDGES;
   PosePlayer.PHASE_COLORS = PHASE_COLORS;
   PosePlayer.CONF_MIN = CONF_MIN;
+
+  // Ghost Overlay DTW exports
+  PosePlayer.ghostDeviationColor = ghostDeviationColor;
+  PosePlayer.getBenchmarkAngle = getBenchmarkAngle;
+  PosePlayer.phaseProgress = phaseProgress;
+  PosePlayer.computeGhostDeviations = computeGhostDeviations;
+  PosePlayer.GHOST_COLOURS = GHOST_COLOURS;
+  PosePlayer.GHOST_DEVIATION_THRESHOLDS = GHOST_DEVIATION_THRESHOLDS;
 
   return PosePlayer;
 });
