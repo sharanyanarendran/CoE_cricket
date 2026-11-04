@@ -55,3 +55,59 @@ class TestGeminiFeedbackServiceFallback:
         svc = GeminiFeedbackService(api_key=None)
         assert svc.is_gemini_available is False
 
+    @pytest.mark.asyncio
+    async def test_enrich_vulnerability_fallback_without_api_key(self):
+        svc = GeminiFeedbackService(api_key=None)
+        mock_vuln = {
+            "overall_exposure": "HIGH",
+            "threat_zones": [{"zone_id": "off_stump_corridor", "risk_level": "HIGH", "risk_score": 75}],
+            "scouting_dossier": {
+                "tactical_summary": "Base tactical plan",
+                "primary_bowler_archetypes": ["Right-arm fast outswing"],
+                "over_by_over_blueprint": [{"ball": 1, "intent": "Test leave"}],
+            },
+        }
+        res = await svc.enrich_vulnerability_with_scouting(SAMPLE_ASSESSMENT, mock_vuln, {})
+        assert res["analysis_mode"] == "DETERMINISTIC_TACTICAL_ENGINE"
+        assert "fallback_reason" in res
+        assert res["scouting_dossier"]["tactical_summary"] == "Base tactical plan"
+        assert len(res["scouting_dossier"]["over_by_over_blueprint"]) == 1
+
+    @pytest.mark.asyncio
+    async def test_enrich_vulnerability_with_mock_gemini_client(self):
+        class MockModelResponse:
+            text = (
+                '{"tactical_summary": "Target the 4th stump outswinger to draw a loose drive.", '
+                '"primary_bowler_archetypes": ["Right-arm Fast-Medium Outswing (Jimmy Anderson)"], '
+                '"over_by_over_blueprint": [{"ball": 1, "line": "4th stump", "length": "Good", "movement": "Outswing", "intent": "Set the channel"}], '
+                '"pitch_condition_threats": {"green_seam": "High risk of outside edge"}, '
+                '"field_strategy": "2 slips and a gully", '
+                '"batter_neutralization_plan": {"mental_cue": "Wait for the ball", "trigger_adjustment": "Stay upright", "bat_path_adjustment": "Play under eyes"}}'
+            )
+
+        class MockModels:
+            async def generate_content(self, *args, **kwargs):
+                return MockModelResponse()
+
+        class MockAio:
+            models = MockModels()
+
+        class MockClient:
+            aio = MockAio()
+
+        svc = GeminiFeedbackService(api_key="mock_key", client=MockClient())
+        assert svc.is_gemini_available is True
+
+        mock_vuln = {
+            "overall_exposure": "HIGH",
+            "threat_zones": [{"zone_id": "off_stump_corridor", "risk_level": "HIGH", "risk_score": 75}],
+            "scouting_dossier": {},
+        }
+        res = await svc.enrich_vulnerability_with_scouting(SAMPLE_ASSESSMENT, mock_vuln, {})
+        assert res["analysis_mode"] == "GEMINI_TACTICAL_DOSSIER"
+        assert res["model"] == "gemini-2.5-flash"
+        assert "Target the 4th stump" in res["scouting_dossier"]["tactical_summary"]
+        assert len(res["scouting_dossier"]["over_by_over_blueprint"]) == 1
+        assert res["scouting_dossier"]["batter_neutralization_plan"]["mental_cue"] == "Wait for the ball"
+
+

@@ -380,6 +380,7 @@
       if (!options || !options.container) {
         throw new Error('PosePlayer requires a container DOM element.');
       }
+      this.options = options || {};
       this.container = options.container;
       this.videoUrl = options.videoUrl || '';
       this.overlayUrl = options.overlayUrl || '';
@@ -387,6 +388,7 @@
       this.phases = options.phases || [];
       this.biomechanics = options.biomechanics || {};
       this.assessment = options.assessment || {};
+      this.shotResult = options.shotResult || {};
       this.jobId = options.jobId || '';
 
       // Playback state
@@ -531,8 +533,8 @@
       this.btnToggleMode = this.container.querySelector('#btnToggleMode');
       this.modeBtnText = this.container.querySelector('#modeBtnText');
 
-      // Resolve ghost shot id from assessment
-      const shotResult = options.shotResult || {};
+      // Resolve ghost shot id from assessment or options
+      const shotResult = this.shotResult || (this.options && this.options.shotResult) || {};
       this.ghostShotId = shotResult.shot_id || (this.assessment && this.assessment.shot_id) || null;
 
       this.injectStyles();
@@ -545,14 +547,18 @@
       style.id = 'posePlayerStyles';
       style.textContent = `
         .pose-player-card {
+          box-sizing: border-box;
+          width: 100%;
+          max-width: 100%;
           background: rgba(15, 23, 42, 0.75);
           backdrop-filter: blur(16px);
           border: 1px solid rgba(255, 255, 255, 0.1);
           border-radius: 16px;
-          padding: 18px;
+          padding: 16px;
           margin-bottom: 24px;
           box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
           position: relative;
+          overflow: hidden;
         }
         .pose-player-header {
           display: flex;
@@ -560,13 +566,13 @@
           align-items: center;
           margin-bottom: 12px;
           flex-wrap: wrap;
-          gap: 10px;
+          gap: 8px;
         }
         .pose-phase-badge {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 6px 14px;
+          padding: 5px 12px;
           border-radius: 20px;
           background: rgba(255, 255, 255, 0.05);
           border: 1px solid rgba(255, 255, 255, 0.15);
@@ -576,18 +582,23 @@
           letter-spacing: 0.5px;
           color: #e2e8f0;
           transition: all 0.25s ease;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .phase-indicator-dot {
           width: 8px;
           height: 8px;
           border-radius: 50%;
           background: #94a3b8;
+          flex-shrink: 0;
           transition: background 0.25s ease;
         }
         .pose-player-tags {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
+          flex-wrap: wrap;
         }
         .source-badge {
           font-size: 11px;
@@ -597,6 +608,7 @@
           background: rgba(16, 185, 129, 0.15);
           color: #10b981;
           border: 1px solid rgba(16, 185, 129, 0.3);
+          white-space: nowrap;
         }
         .fps-badge {
           font-size: 11px;
@@ -606,22 +618,28 @@
           background: rgba(255, 255, 255, 0.06);
           color: #94a3b8;
           border: 1px solid rgba(255, 255, 255, 0.1);
+          white-space: nowrap;
         }
         .pose-player-viewport {
           position: relative;
           width: 100%;
+          max-width: 100%;
           background: #000;
           border-radius: 12px;
           overflow: hidden;
           aspect-ratio: 16 / 9;
+          max-height: min(65vh, 520px);
           display: flex;
           align-items: center;
           justify-content: center;
           box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+          margin: 0 auto;
         }
         #playerVideo {
           width: 100%;
           height: 100%;
+          max-width: 100%;
+          max-height: 100%;
           object-fit: contain;
           display: block;
         }
@@ -635,8 +653,8 @@
         }
         .viewport-play-btn {
           position: absolute;
-          width: 64px;
-          height: 64px;
+          width: 58px;
+          height: 58px;
           border-radius: 50%;
           background: rgba(16, 185, 129, 0.85);
           color: #ffffff;
@@ -662,6 +680,8 @@
           margin-top: 14px;
           margin-bottom: 12px;
           height: 24px;
+          width: 100%;
+          box-sizing: border-box;
         }
         .timeline-phases-track {
           position: absolute;
@@ -724,30 +744,34 @@
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 14px;
+          gap: 10px;
           flex-wrap: wrap;
           padding-top: 6px;
+          width: 100%;
+          box-sizing: border-box;
         }
         .controls-left, .controls-right {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
           flex-wrap: wrap;
         }
         .ctrl-btn {
           background: rgba(255, 255, 255, 0.06);
           border: 1px solid rgba(255, 255, 255, 0.15);
           color: #e2e8f0;
-          padding: 6px 12px;
+          padding: 6px 10px;
           border-radius: 8px;
-          font-size: 12px;
+          font-size: 11px;
           font-weight: 600;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           transition: all 0.2s ease;
           text-decoration: none;
+          white-space: nowrap;
+          box-sizing: border-box;
         }
         .ctrl-btn:hover {
           background: rgba(255, 255, 255, 0.12);
@@ -758,11 +782,11 @@
           background: #10b981;
           border-color: #10b981;
           color: #ffffff;
-          width: 36px;
-          height: 32px;
+          width: 34px;
+          height: 30px;
           justify-content: center;
           padding: 0;
-          font-size: 14px;
+          font-size: 13px;
         }
         .main-play-btn:hover {
           background: #059669;
@@ -770,27 +794,31 @@
         }
         .time-readout {
           font-family: var(--font-mono, monospace);
-          font-size: 12px;
+          font-size: 11px;
           color: #94a3b8;
-          padding: 0 6px;
+          padding: 0 4px;
+          white-space: nowrap;
         }
         .toggle-pill {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           font-size: 11px;
           font-weight: 600;
           color: #cbd5e1;
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.1);
-          padding: 5px 10px;
+          padding: 5px 8px;
           border-radius: 6px;
           cursor: pointer;
           user-select: none;
+          white-space: nowrap;
+          box-sizing: border-box;
         }
         .toggle-pill input[type="checkbox"] {
           accent-color: #10b981;
           cursor: pointer;
+          margin: 0;
         }
         .fallback-btn {
           font-size: 11px;
@@ -803,6 +831,62 @@
           border-color: rgba(16, 185, 129, 0.3);
           color: #34d399;
           background: rgba(16, 185, 129, 0.08);
+        }
+
+        /* Mobile Responsive Breakpoints */
+        @media (max-width: 640px) {
+          .pose-player-card {
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+          }
+          .pose-player-viewport {
+            max-height: 48vh;
+            border-radius: 8px;
+          }
+          .pose-player-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+          }
+          .pose-phase-badge {
+            font-size: 11px;
+            padding: 4px 10px;
+          }
+          .pose-controls-bar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+          }
+          .controls-left {
+            justify-content: space-between;
+            width: 100%;
+          }
+          .controls-right {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            width: 100%;
+          }
+          .toggle-pill {
+            font-size: 10px;
+            padding: 4px 7px;
+            flex: 1 1 auto;
+            justify-content: center;
+          }
+          .fallback-btn, .download-btn {
+            font-size: 10px;
+            padding: 4px 7px;
+            flex: 1 1 auto;
+            justify-content: center;
+          }
+          .time-readout {
+            font-size: 10px;
+          }
+          .viewport-play-btn {
+            width: 48px;
+            height: 48px;
+          }
         }
       `;
       document.head.appendChild(style);
@@ -875,8 +959,26 @@
         this.renderCanvasFrame();
       });
 
+      const updateViewportAspect = () => {
+        if (this.video && this.video.videoWidth && this.video.videoHeight) {
+          this.viewport.style.aspectRatio = `${this.video.videoWidth} / ${this.video.videoHeight}`;
+          this.syncCanvasDimensions();
+          this.renderCanvasFrame();
+        }
+      };
+
       this.video.addEventListener('loadedmetadata', () => {
+        updateViewportAspect();
         this.updateTimeDisplay();
+        this.syncCanvasDimensions();
+        this.renderCanvasFrame();
+      });
+
+      if (this.video.readyState >= 1) {
+        updateViewportAspect();
+      }
+
+      window.addEventListener('resize', () => {
         this.syncCanvasDimensions();
         this.renderCanvasFrame();
       });

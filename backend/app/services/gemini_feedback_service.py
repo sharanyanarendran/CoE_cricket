@@ -55,6 +55,38 @@ RESPONSE_SHAPE = {
     "confidence_and_limitations": "string",
 }
 
+OPPONENT_SCOUTING_SYSTEM_INSTRUCTION = (
+    "You are an Elite International Cricket Opposition Bowling Coach & Performance Analyst. "
+    "You are given VERIFIED BIOMECHANICAL FACTS and detected technique weaknesses of an opposing batter. "
+    "Formulate an exhaustive, professional opposition bowling attack dossier and tactical scouting report. "
+    "Rules: (1) Ground all tactical plans strictly in the supplied technique flaws; "
+    "(2) Specify exact deliveries, line, length, swing/seam movements; "
+    "(3) Provide an over-by-over trap sequence (Balls 1 to 6); "
+    "(4) Explain how pitch conditions (seam, bounce, turn, flat) alter the threat; "
+    "(5) Detail the counter-measures the batter must take to neutralize this attack; "
+    "(6) Respond as JSON only."
+)
+
+OPPONENT_SCOUTING_RESPONSE_SHAPE = {
+    "tactical_summary": "string, 3-4 sentences: strategic overview of how bowling attacks will target this batter",
+    "primary_bowler_archetypes": ["string: specific bowler profile, arm angle, and delivery type"],
+    "over_by_over_blueprint": [
+        {"ball": 1, "line": "string", "length": "string", "movement": "string", "intent": "string"}
+    ],
+    "pitch_condition_threats": {
+        "green_seam": "string: how lateral seam movement amplifies the flaw",
+        "hard_bounce": "string: how bounce and climb attack the posture",
+        "slow_turn": "string: how spin and drift exploit stride or bat path",
+        "flat_road": "string: effective plans when pitch offers little assistance"
+    },
+    "field_strategy": "string: detailed field placement and cordon description",
+    "batter_neutralization_plan": {
+        "mental_cue": "string: key phrase to remember under pressure",
+        "trigger_adjustment": "string: stance or trigger movement alteration",
+        "bat_path_adjustment": "string: swing plane or contact point modification"
+    }
+}
+
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
@@ -291,4 +323,83 @@ class GeminiFeedbackService:
             model=self._model, contents=prompt,
             config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.3,
                                                response_mime_type="application/json"))
+        return resp.text
+
+    async def enrich_vulnerability_with_scouting(
+        self,
+        assessment_result: dict[str, Any],
+        vulnerability_report: dict[str, Any],
+        context: dict[str, Any],
+    ) -> dict[str, Any]:
+        """
+        Enrich a vulnerability report with Google Gemini LLM tactical scouting analysis.
+        If Gemini is unavailable or fails, returns the report with its deterministic scouting dossier.
+        """
+        if not vulnerability_report or vulnerability_report.get("overall_exposure") in ("UNKNOWN", None):
+            return vulnerability_report
+
+        if not self._gemini_available:
+            return {
+                **vulnerability_report,
+                "analysis_mode": "DETERMINISTIC_TACTICAL_ENGINE",
+                "fallback_reason": "GEMINI_API_KEY not configured. Deterministic tactical engine active.",
+            }
+
+        facts = build_facts(assessment_result, context)
+        payload = {
+            "batter_facts": facts,
+            "overall_exposure": vulnerability_report.get("overall_exposure"),
+            "threat_zones": vulnerability_report.get("threat_zones", []),
+            "dismissed_by_profile": vulnerability_report.get("dismissed_by_profile"),
+        }
+
+        try:
+            raw = await asyncio.wait_for(self._call_opponent_model(payload), timeout=self._timeout)
+            data = json.loads(raw)
+            if not isinstance(data, dict) or "tactical_summary" not in data:
+                raise ValueError("Gemini Opponent Dossier missing required fields")
+
+            base_scouting = vulnerability_report.get("scouting_dossier") or {}
+            scouting = {
+                "tactical_summary": str(data.get("tactical_summary", "")),
+                "primary_bowler_archetypes": [str(b) for b in data.get("primary_bowler_archetypes", [])] or base_scouting.get("primary_bowler_archetypes", []),
+                "over_by_over_blueprint": data.get("over_by_over_blueprint") or base_scouting.get("over_by_over_blueprint", []),
+                "pitch_condition_threats": data.get("pitch_condition_threats") or base_scouting.get("pitch_condition_threats", {}),
+                "field_strategy": str(data.get("field_strategy", "")) or base_scouting.get("field_strategy", ""),
+                "field_placements_detail": base_scouting.get("field_placements_detail", []),
+                "batter_neutralization_plan": data.get("batter_neutralization_plan") or base_scouting.get("batter_neutralization_plan", {}),
+            }
+
+            return {
+                **vulnerability_report,
+                "analysis_mode": "GEMINI_TACTICAL_DOSSIER",
+                "model": self._model,
+                "scouting_dossier": scouting,
+            }
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Gemini opponent analysis failed (%r); retaining deterministic scouting dossier.", exc)
+            return {
+                **vulnerability_report,
+                "analysis_mode": "DETERMINISTIC_TACTICAL_ENGINE",
+                "fallback_reason": f"Gemini error: {type(exc).__name__}: {exc}"[:200],
+            }
+
+    async def _call_opponent_model(self, payload: dict[str, Any]) -> str:
+        from google.genai import types
+
+        prompt = (
+            "VERIFIED BATTER BIOMECHANICAL WEAKNESSES & THREAT ZONES (JSON):\n" +
+            json.dumps(payload, indent=2, default=str) +
+            "\n\nReturn JSON matching exactly this shape:\n" +
+            json.dumps(OPPONENT_SCOUTING_RESPONSE_SHAPE, indent=2) +
+            "\nProvide an exhaustive, professional bowling attack plan. Do not repeat raw facts."
+        )
+        resp = await self._client.aio.models.generate_content(
+            model=self._model, contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=OPPONENT_SCOUTING_SYSTEM_INSTRUCTION,
+                temperature=0.35,
+                response_mime_type="application/json",
+            ),
+        )
         return resp.text

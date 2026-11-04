@@ -135,6 +135,12 @@ class AnalysisPipelineOrchestrator:
         await u(job_id, "GENERATING_FEEDBACK", 95.0, "GENERATING_FEEDBACK")
         feedback = await self._gemini.generate_feedback(assessment, {**context, "shot_result": shot_result})
         vuln = _run_vulnerability(assessment, shot_result)
+        try:
+            vuln = await self._gemini.enrich_vulnerability_with_scouting(
+                assessment, vuln, {**context, "shot_result": shot_result}
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Scouting enrichment failed (non-fatal): %r", exc)
         final = {
             "shot_result": shot_result, "pose_result": pose_result, "phase_segmentation": phase_result,
             "biomechanics": bio_result, "assessment": assessment, "feedback": feedback,
@@ -211,6 +217,12 @@ class AnalysisPipelineOrchestrator:
         if shot.get("status") == "ABSTAIN":
             warnings.append(f"SHOT_ABSTAINED:{shot.get('abstain_reason')}")
         vuln = _run_vulnerability(assessment, shot)
+        try:
+            vuln = await self._gemini.enrich_vulnerability_with_scouting(
+                assessment, vuln, {**ctx, "shot_result": shot}
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Scouting enrichment failed (non-fatal): %r", exc)
         final = {
             "shot_result": shot, "pose_result": _slim_pose(pose), "phase_segmentation": phases,
             "biomechanics": bio, "assessment": assessment, "feedback": feedback,
