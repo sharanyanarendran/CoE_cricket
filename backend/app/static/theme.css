@@ -1,0 +1,451 @@
+/* ==========================================================================
+   CricLens Academy — Unified Light / Dark SaaS Design System
+   Uses CSS color-scheme + light-dark() with zero-FOUC meta sync.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Surfaces */
+  --bg-canvas: light-dark(#f6f8fa, #090e1a);
+  --bg-surface: light-dark(#ffffff, #111827);
+  --bg-surface-2: light-dark(#f1f5f9, #182235);
+  --bg-surface-hover: light-dark(#e8eef5, #1e293b);
+  --bg-header: light-dark(rgba(255, 255, 255, 0.86), rgba(9, 14, 26, 0.84));
+  --bg-inset: light-dark(#f8fafc, #0d1424);
+
+  /* Typography */
+  --text-main: light-dark(#0f172a, #f8fafc);
+  --text-secondary: light-dark(#334155, #cbd5e1);
+  --text-muted: light-dark(#64748b, #94a3b8);
+  --text-dim: light-dark(#94a3b8, #64748b);
+
+  /* Borders & Shadows */
+  --border-subtle: light-dark(rgba(15, 23, 42, 0.08), rgba(148, 163, 184, 0.14));
+  --border-strong: light-dark(rgba(15, 23, 42, 0.16), rgba(148, 163, 184, 0.26));
+  --shadow-sm: light-dark(0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.35));
+  --shadow-md: light-dark(0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.48));
+  --shadow-lg: light-dark(0 20px 44px -12px rgba(15, 23, 42, 0.12), 0 24px 56px -12px rgba(0, 0, 0, 0.65));
+
+  /* Accents — Refined Turf Emerald + Slate */
+  --accent: light-dark(#059669, #10b981);
+  --accent-hover: light-dark(#047857, #34d399);
+  --accent-soft: light-dark(rgba(5, 150, 105, 0.10), rgba(16, 185, 129, 0.14));
+  --accent-border: light-dark(rgba(5, 150, 105, 0.28), rgba(16, 185, 129, 0.32));
+
+  --info: light-dark(#0284c7, #38bdf8);
+  --info-soft: light-dark(rgba(2, 132, 199, 0.10), rgba(56, 189, 248, 0.14));
+  --warn: light-dark(#d97706, #f59e0b);
+  --warn-soft: light-dark(rgba(217, 119, 6, 0.10), rgba(245, 158, 11, 0.14));
+  --danger: light-dark(#dc2626, #f43f5e);
+  --danger-soft: light-dark(rgba(220, 38, 38, 0.10), rgba(244, 63, 94, 0.14));
+
+  /* Legacy alias variables for backward compatibility with existing index/history styles */
+  --bg-dark: var(--bg-canvas);
+  --bg-card: var(--bg-surface);
+  --bg-card-hover: var(--bg-surface-hover);
+  --border-highlight: var(--accent-border);
+  --accent-emerald: var(--accent);
+  --accent-emerald-glow: var(--accent-soft);
+  --accent-amber: var(--warn);
+  --accent-rose: var(--danger);
+  --accent-blue: var(--info);
+
+  /* Radii & Fonts */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+
+/* Subtle architectural grid background (non-gaudy) */
+.bg-subtle-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 12% 0%, var(--accent-soft), transparent 42%),
+    radial-gradient(circle at 88% 100%, var(--info-soft), transparent 40%);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Unified Site Header & Navigation
+   ========================================================================== */
+.cl-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 60;
+  background: var(--bg-header);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.cl-header-inner {
+  max-inline-size: 1380px;
+  margin-inline: auto;
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.cl-brand-mark {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #047857);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.cl-brand-name {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+}
+
+.cl-brand-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+.cl-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cl-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cl-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.85rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  position: relative;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.cl-nav-link:hover {
+  color: var(--text-main);
+  background: var(--bg-surface-2);
+}
+
+.cl-nav-link[aria-current="page"] {
+  color: var(--text-main);
+  font-weight: 600;
+  background: var(--accent-soft);
+}
+
+.cl-nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.cl-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.cl-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+.cl-status-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cl-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.cl-theme-btn:hover {
+  background: var(--bg-surface-2);
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+
+.cl-theme-btn svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* Theme icon visibility driven purely by CSS color-scheme state */
+.cl-theme-btn .icon-sun,
+.cl-theme-btn .icon-moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cl-theme-btn .icon-sun { display: inline-flex; }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) .cl-theme-btn .icon-moon { display: inline-flex; }
+}
+@media (prefers-color-scheme: light) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) .cl-theme-btn .icon-moon { display: inline-flex; }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .cl-theme-btn .icon-sun { display: inline-flex; }
+}
+
+/* ==========================================================================
+   Shared Layout & Card Primitives
+   ========================================================================== */
+.cl-container {
+  max-inline-size: 1380px;
+  margin-inline: auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.cl-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.cl-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.cl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.15rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.16s ease;
+}
+
+.cl-btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cl-btn-primary:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.cl-btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+.cl-btn-secondary:hover {
+  background: var(--bg-surface-2);
+}
+
+.cl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.cl-badge-pass { background: var(--accent-soft); color: var(--accent); }
+.cl-badge-warn { background: var(--warn-soft); color: var(--warn); }
+.cl-badge-fail { background: var(--danger-soft); color: var(--danger); }
+.cl-badge-info { background: var(--info-soft); color: var(--info); }
+.cl-badge-neutral { background: var(--bg-surface-2); color: var(--text-muted); }
+
+/* Responsive Table Pattern (from Modern Web Guidance) */
+.cl-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  container-type: inline-size;
+}
+
+.cl-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.cl-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: start;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.cl-table tbody td,
+.cl-table tbody th {
+  padding: 0.8rem 1rem;
+  border-block-end: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.cl-table tbody tr:last-child td,
+.cl-table tbody tr:last-child th {
+  border-block-end: none;
+}
+
+.cl-table tbody tr:hover {
+  background: var(--bg-surface-hover);
+}
+
+/* Smooth entry animation respecting prefers-reduced-motion */
+@keyframes clFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cl-animate-in {
+  animation: clFadeUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-animate-in,
+  .cl-card,
+  .cl-btn {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .cl-header-inner {
+    flex-wrap: wrap;
+    padding: 0.65rem 1rem;
+  }
+  .cl-status-pill {
+    display: none;
+  }
+  .cl-nav-link {
+    padding: 0.42rem 0.65rem;
+    font-size: 0.82rem;
+  }
+}

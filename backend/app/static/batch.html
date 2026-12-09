@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var _s = localStorage.getItem('color-scheme');
+      if (_s === 'light' || _s === 'dark') document.querySelector('meta[name="color-scheme"]').content = _s;
+    } catch (e) {}
+  </script>
+  <title>Batch Net Sessions — CricLens Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .page-header h1 {
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.3rem;
+    }
+    .page-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .batch-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    .panel {
+      padding: 1.5rem;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 820px) {
+      .form-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .field label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+    .field input,
+    .field select {
+      inline-size: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-inset);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+    .dropzone-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .staging-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    .cell-input {
+      padding: 0.36rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      inline-size: 100%;
+      min-inline-size: 110px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      padding: 1.1rem 1.25rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+    .kpi-card-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .kpi-card-val {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-top: 0.25rem;
+    }
+    .kpi-card-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .progress-track {
+      inline-size: 100%;
+      block-size: 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-2);
+      overflow: hidden;
+      margin: 0.75rem 0 1.25rem;
+    }
+    .progress-fill {
+      block-size: 100%;
+      background: var(--accent);
+      border-radius: var(--radius-full);
+      transition: inline-size 0.35s ease;
+    }
+    .mono { font-family: var(--font-mono); }
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+    }
+    .remove-btn:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .recent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.85rem;
+    }
+    .recent-item {
+      padding: 1rem 1.1rem;
+      cursor: pointer;
+      text-align: start;
+      width: 100%;
+      font: inherit;
+      color: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-subtle-grid" aria-hidden="true"></div>
+  <div id="cl-header-mount"></div>
+
+  <main class="cl-container">
+    <div class="page-header cl-animate-in">
+      <div>
+        <h1>Batch Net Session Queue</h1>
+        <p>Upload up to 20 batting clips from a coaching session, assign batters, and generate a ranked squad biomechanics report.</p>
+      </div>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <button type="button" class="cl-btn cl-btn-secondary" id="loadDemoSquadBtn">Load 4-Player Demo Squad</button>
+        <a href="/lab" class="cl-btn cl-btn-secondary">Single Clip Lab</a>
+      </div>
+    </div>
+
+    <div class="batch-layout">
+      <!-- 1. Staging & Submission Panel -->
+      <section class="cl-card panel cl-animate-in">
+        <div class="form-row">
+          <div class="field">
+            <label for="sessionName">Session Name</label>
+            <input id="sessionName" type="text" value="U19 Morning Turf Nets" placeholder="e.g. U19 Morning Turf Nets">
+          </div>
+          <div class="field">
+            <label for="coachName">Lead Coach</label>
+            <input id="coachName" type="text" value="Coach Vikram" placeholder="Optional coach name">
+          </div>
+          <div class="field">
+            <label for="defaultHanded">Default Handedness</label>
+            <select id="defaultHanded">
+              <option value="RIGHT" selected>Right-Handed</option>
+              <option value="LEFT">Left-Handed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="defaultView">Default Camera View</label>
+            <select id="defaultView">
+              <option value="SIDE_ON_OFF_SIDE" selected>Side-On (Off Side)</option>
+              <option value="SIDE_ON_LEG_SIDE">Side-On (Leg Side)</option>
+              <option value="OBLIQUE_45">Oblique 45°</option>
+              <option value="FRONT_ON">Front-On</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Add batting video clips">
+          <input type="file" id="fileInput" accept="video/mp4,video/quicktime" multiple hidden>
+          <div class="dropzone-title">Drop batting clips here or click to browse</div>
+          <div class="dropzone-sub">MP4 or MOV &bull; Up to 20 clips per net session &bull; Assign a batter name per clip below</div>
+        </div>
+
+        <div id="stagingSection" style="display:none;">
+          <div class="staging-bar">
+            <strong id="stagingCount">0 clips staged</strong>
+            <div style="display:flex; gap:0.6rem;">
+              <button type="button" class="cl-btn cl-btn-secondary" id="clearStagedBtn">Clear All</button>
+              <button type="button" class="cl-btn cl-btn-primary" id="submitBatchBtn">Analyze Squad Session</button>
+            </div>
+          </div>
+
+          <div class="cl-table-wrapper" tabindex="0" role="region" aria-label="Staged batting clips">
+            <table class="cl-table">
+              <thead>
+                <tr>
+                  <th>Clip File</th>
+                  <th>Batter / Player ID</th>
+                  <th>Handedness</th>
+                  <th>Camera View</th>
+                  <th>Height (cm)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="stagingBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Live Batch Queue & Squad Report -->
+      <section class="cl-card panel cl-animate-in" id="reportPanel" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+          <div>
+            <h2 id="reportTitle" style="font-family:var(--font-display); margin:0; font-size:1.3rem;">Session Report</h2>
+            <div id="reportSub" style="font-size:0.84rem; color:var(--text-muted); margin-top:0.2rem;"></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.6rem;">
+            <span id="reportStatusBadge" class="cl-badge cl-badge-info">PROCESSING</span>
+            <a id="exportCsvLink" href="#" class="cl-btn cl-btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.8rem;">Export CSV</a>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="Batch progress">
+          <div class="progress-fill" id="batchProgressFill" style="inline-size: 0%;"></div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-card-label">Squad Avg Index</div>
+            <div class="kpi-card-val mono" id="repAvgScore">—</div>
+            <div class="kpi-card-sub">Continuous 0–100 score</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-label">Checks Summary</div>
+            <div class="kpi-card-val" id="repCounts" style="font-size:1.2rem;">—</div>
+            <div class="kpi-card-sub">Pass / Warn / Fail</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-label">Top Performer</div>
+            <div class="kpi-card-val" id="repTop" style="font-size:1.1rem;">—</div>
+            <div class="kpi-card-sub" id="repTopSub">Highest biomechanical index</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-label">Priority Coaching Focus</div>
+            <div class="kpi-card-val" id="repFocus" style="font-size:1.1rem;">—</div>
+            <div class="kpi-card-sub" id="repFocusSub">Lowest score in session</div>
+          </div>
+        </div>
+
+        <div class="cl-table-wrapper" tabindex="0" role="region" aria-label="Squad analysis results">
+          <table class="cl-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Shot</th>
+                <th>Bio Index</th>
+                <th>Rules (P/W/F)</th>
+                <th>Kinematic Seq</th>
+                <th>Primary Issue</th>
+                <th>Status</th>
+                <th>Inspect</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Recent Batch Sessions -->
+      <section class="cl-card panel cl-animate-in">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+          <h2 style="font-family:var(--font-display); font-size:1.1rem; margin:0;">Recent Academy Net Sessions</h2>
+          <span style="font-size:0.8rem; color:var(--text-muted);">Click any session to reopen</span>
+        </div>
+        <div class="recent-grid" id="recentBatches">
+          <div style="font-size:0.86rem; color:var(--text-muted);">No batch sessions yet. Stage clips above or load the 4-Player Demo Squad.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/nav.js"></script>
+  <script>
+    let staged = [];
+    let activeBatchId = null;
+    let pollTimer = null;
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const stagingSection = document.getElementById('stagingSection');
+    const stagingBody = document.getElementById('stagingBody');
+    const stagingCount = document.getElementById('stagingCount');
+
+    function renderStaged() {
+      stagingSection.style.display = staged.length ? 'block' : 'none';
+      stagingCount.textContent = `${staged.length} clip${staged.length === 1 ? '' : 's'} staged`;
+      stagingBody.innerHTML = staged.map((item, idx) => `
+        <tr>
+          <td>
+            <div style="font-weight:600;">${esc(item.file.name)}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">${(item.file.size / 1024 / 1024).toFixed(2)} MB</div>
+          </td>
+          <td><input class="cell-input" value="${esc(item.player_id)}" onchange="updateStaged(${idx}, 'player_id', this.value)" placeholder="Player name"></td>
+          <td>
+            <select class="cell-input" onchange="updateStaged(${idx}, 'batsman_handedness', this.value)">
+              <option value="RIGHT" ${item.batsman_handedness === 'RIGHT' ? 'selected' : ''}>Right</option>
+              <option value="LEFT" ${item.batsman_handedness === 'LEFT' ? 'selected' : ''}>Left</option>
+            </select>
+          </td>
+          <td>
+            <select class="cell-input" onchange="updateStaged(${idx}, 'camera_view', this.value)">
+              <option value="SIDE_ON_OFF_SIDE" ${item.camera_view === 'SIDE_ON_OFF_SIDE' ? 'selected' : ''}>Side-On Off</option>
+              <option value="SIDE_ON_LEG_SIDE" ${item.camera_view === 'SIDE_ON_LEG_SIDE' ? 'selected' : ''}>Side-On Leg</option>
+              <option value="OBLIQUE_45" ${item.camera_view === 'OBLIQUE_45' ? 'selected' : ''}>Oblique 45°</option>
+              <option value="FRONT_ON" ${item.camera_view === 'FRONT_ON' ? 'selected' : ''}>Front-On</option>
+            </select>
+          </td>
+          <td><input class="cell-input" type="number" min="100" max="230" value="${item.player_height_cm || ''}" onchange="updateStaged(${idx}, 'player_height_cm', this.value)" placeholder="e.g. 176"></td>
+          <td><button type="button" class="remove-btn" onclick="removeStaged(${idx})" title="Remove clip">&times;</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    window.updateStaged = (idx, key, val) => {
+      if (staged[idx]) staged[idx][key] = key === 'player_height_cm' ? (val ? Number(val) : null) : val;
+    };
+    window.removeStaged = (idx) => {
+      staged.splice(idx, 1);
+      renderStaged();
+    };
+
+    function addFiles(fileList) {
+      const defH = document.getElementById('defaultHanded').value;
+      const defV = document.getElementById('defaultView').value;
+      for (const f of fileList) {
+        if (staged.length >= 20) break;
+        const guessName = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        staged.push({
+          file: f,
+          player_id: guessName.charAt(0).toUpperCase() + guessName.slice(1),
+          batsman_handedness: defH,
+          camera_view: defV,
+          player_height_cm: null,
+        });
+      }
+      renderStaged();
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+    fileInput.addEventListener('change', (e) => { addFiles(e.target.files); fileInput.value = ''; });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); addFiles(e.dataTransfer.files); });
+    document.getElementById('clearStagedBtn').addEventListener('click', () => { staged = []; renderStaged(); });
+
+    // One-click 4-player real demo squad
+    document.getElementById('loadDemoSquadBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('loadDemoSquadBtn');
+      btn.disabled = true;
+      btn.textContent = 'Loading Demo Squad…';
+      const demos = [
+        { file: 'cover_drive.mp4', player: 'Aarav Sharma', height: 174 },
+        { file: 'straight_drive.mp4', player: 'Rohan Nair', height: 181 },
+        { file: 'pull.mp4', player: 'Kabir Verma', height: 169 },
+        { file: 'sweep.mp4', player: 'Dev Patel', height: 177 },
+      ];
+      try {
+        staged = [];
+        for (const d of demos) {
+          const r = await fetch(`/demo_clips/${d.file}`);
+          const blob = await r.blob();
+          staged.push({
+            file: new File([blob], d.file, { type: 'video/mp4' }),
+            player_id: d.player,
+            batsman_handedness: 'RIGHT',
+            camera_view: 'SIDE_ON_OFF_SIDE',
+            player_height_cm: d.height,
+          });
+        }
+        renderStaged();
+      } catch (err) {
+        alert('Could not load demo clips: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Load 4-Player Demo Squad';
+      }
+    });
+
+    document.getElementById('submitBatchBtn').addEventListener('click', async () => {
+      if (!staged.length) return;
+      const btn = document.getElementById('submitBatchBtn');
+      btn.disabled = true;
+      btn.textContent = 'Uploading Squad…';
+      try {
+        const fd = new FormData();
+        fd.append('session_name', document.getElementById('sessionName').value || 'Academy Net Session');
+        fd.append('coach_name', document.getElementById('coachName').value || '');
+        fd.append('default_handedness', document.getElementById('defaultHanded').value);
+        fd.append('default_camera_view', document.getElementById('defaultView').value);
+        const meta = staged.map(({ player_id, batsman_handedness, camera_view, player_height_cm }) => ({
+          player_id, batsman_handedness, camera_view, player_height_cm,
+        }));
+        fd.append('metadata_json', JSON.stringify(meta));
+        staged.forEach((s) => fd.append('videos', s.file, s.file.name));
+
+        const resp = await fetch('/api/v1/batch', { method: 'POST', body: fd });
+        if (!resp.ok) throw new Error((await resp.json()).detail || resp.statusText);
+        const data = await resp.json();
+        activeBatchId = data.batch_id;
+        staged = [];
+        renderStaged();
+        startPolling(activeBatchId);
+        loadRecentBatches();
+      } catch (err) {
+        alert('Batch submission failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyze Squad Session';
+      }
+    });
+
+    function startPolling(batchId) {
+      if (pollTimer) clearInterval(pollTimer);
+      fetchBatch(batchId);
+      pollTimer = setInterval(() => fetchBatch(batchId), 1200);
+    }
+
+    async function fetchBatch(batchId) {
+      try {
+        const r = await fetch(`/api/v1/batch/${batchId}`);
+        if (!r.ok) return;
+        const b = await r.json();
+        renderBatchReport(b);
+        if (b.status === 'COMPLETED' || b.status === 'FAILED' || b.status === 'PARTIAL_FAILURE') {
+          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+          loadRecentBatches();
+        }
+      } catch (e) {
+        console.warn('Batch poll error:', e);
+      }
+    }
+
+    function scoreBadge(score, grade) {
+      if (score == null) return '<span class="cl-badge cl-badge-neutral">N/A</span>';
+      const cls = score >= 82 ? 'cl-badge-pass' : score >= 65 ? 'cl-badge-warn' : 'cl-badge-fail';
+      return `<span class="cl-badge ${cls} mono">${score.toFixed(1)} (${grade})</span>`;
+    }
+
+    function seqBadge(pattern) {
+      if (!pattern || pattern === 'INSUFFICIENT_FRAMES') return '<span style="color:var(--text-dim);">—</span>';
+      const cls = pattern === 'IDEAL_PROXIMAL_TO_DISTAL' ? 'cl-badge-pass' : pattern === 'EARLY_HANDS' ? 'cl-badge-fail' : 'cl-badge-warn';
+      return `<span class="cl-badge ${cls}">${pattern.replace(/_/g, ' ')}</span>`;
+    }
+
+    function renderBatchReport(b) {
+      document.getElementById('reportPanel').style.display = 'block';
+      document.getElementById('reportTitle').textContent = b.session_name;
+      document.getElementById('reportSub').textContent =
+        `${b.coach_name ? b.coach_name + ' • ' : ''}${b.total_clips} clips • ${b.completed_clips + b.abstained_clips}/${b.total_clips} finished`;
+      document.getElementById('exportCsvLink').href = `/api/v1/batch/${b.batch_id}/export.csv`;
+
+      const badge = document.getElementById('reportStatusBadge');
+      badge.textContent = `${b.status} (${b.progress_pct}%)`;
+      badge.className = 'cl-badge ' + (b.status === 'COMPLETED' ? 'cl-badge-pass' : b.status === 'FAILED' ? 'cl-badge-fail' : 'cl-badge-info');
+      document.getElementById('batchProgressFill').style.inlineSize = `${b.progress_pct}%`;
+
+      const sq = b.squad_summary || {};
+      document.getElementById('repAvgScore').textContent = sq.avg_biomechanical_index != null ? `${sq.avg_biomechanical_index} / 100` : '—';
+      document.getElementById('repCounts').innerHTML =
+        `<span style="color:var(--accent)">${sq.total_pass || 0}P</span> / <span style="color:var(--warn)">${sq.total_warn || 0}W</span> / <span style="color:var(--danger)">${sq.total_fail || 0}F</span>`;
+
+      if (sq.top_performer) {
+        document.getElementById('repTop').textContent = sq.top_performer.player_id;
+        document.getElementById('repTopSub').textContent = `${sq.top_performer.shot_display} • ${sq.top_performer.biomechanical_index}/100`;
+      } else {
+        document.getElementById('repTop').textContent = '—';
+        document.getElementById('repTopSub').textContent = 'Awaiting completed clips';
+      }
+
+      if (sq.needs_attention) {
+        document.getElementById('repFocus').textContent = sq.needs_attention.player_id;
+        document.getElementById('repFocusSub').textContent = sq.needs_attention.primary_issue || `Score ${sq.needs_attention.biomechanical_index}/100`;
+      } else {
+        document.getElementById('repFocus').textContent = b.status === 'COMPLETED' ? 'All Clear' : '—';
+        document.getElementById('repFocusSub').textContent = b.status === 'COMPLETED' ? 'No critical flags in squad' : 'Awaiting completed clips';
+      }
+
+      const sorted = [...b.clips].sort((a, c) => (c.biomechanical_index ?? -1) - (a.biomechanical_index ?? -1));
+      document.getElementById('reportBody').innerHTML = sorted.map((c) => `
+        <tr>
+          <th>
+            <div style="font-weight:700;">${esc(c.player_id)}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">${esc(c.filename)}</div>
+          </th>
+          <td>
+            <div style="font-weight:600;">${esc(c.shot_display)}</div>
+            ${c.shot_confidence != null ? `<div style="font-size:0.74rem; color:var(--text-muted);">${(c.shot_confidence * 100).toFixed(0)}% conf</div>` : ''}
+          </td>
+          <td>${scoreBadge(c.biomechanical_index, c.grade)}</td>
+          <td class="mono" style="font-size:0.8rem;">
+            <span style="color:var(--accent)">${c.pass_count}</span> /
+            <span style="color:var(--warn)">${c.warn_count}</span> /
+            <span style="color:var(--danger)">${c.fail_count}</span>
+          </td>
+          <td>${seqBadge(c.sequencing_pattern)}</td>
+          <td style="font-size:0.82rem; color:var(--text-secondary);">${esc(c.primary_issue || (c.status === 'COMPLETED' ? 'None' : '—'))}</td>
+          <td>
+            <span class="cl-badge ${c.status === 'COMPLETED' ? 'cl-badge-pass' : c.status === 'FAILED' ? 'cl-badge-fail' : 'cl-badge-info'}">
+              ${c.status === 'COMPLETED' ? 'DONE' : `${c.current_stage} ${c.progress_pct}%`}
+            </span>
+          </td>
+          <td>
+            ${(c.status === 'COMPLETED' || c.status === 'ABSTAINED')
+              ? `<a href="/lab?job_id=${encodeURIComponent(c.job_id)}" class="cl-btn cl-btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">Open Lab &rarr;</a>`
+              : `<span style="font-size:0.78rem; color:var(--text-dim);">Processing…</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadRecentBatches() {
+      try {
+        const r = await fetch('/api/v1/batch');
+        if (!r.ok) return;
+        const list = await r.json();
+        const el = document.getElementById('recentBatches');
+        if (!list.length) return;
+        el.innerHTML = list.map((b) => `
+          <button type="button" class="cl-card cl-card-interactive recent-item" onclick="openBatch('${esc(b.batch_id)}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+              <strong style="font-family:var(--font-display); font-size:0.95rem;">${esc(b.session_name)}</strong>
+              <span class="cl-badge ${b.status === 'COMPLETED' ? 'cl-badge-pass' : 'cl-badge-info'}">${b.total_clips} clips</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.35rem;">
+              ${b.coach_name ? esc(b.coach_name) + ' • ' : ''}${b.avg_biomechanical_index != null ? `Avg ${b.avg_biomechanical_index}/100` : b.status}
+            </div>
+          </button>
+        `).join('');
+      } catch (e) {}
+    }
+
+    window.openBatch = (id) => {
+      activeBatchId = id;
+      startPolling(id);
+      document.getElementById('reportPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    loadRecentBatches();
+  </script>
+</body>
+</html>

@@ -22,8 +22,9 @@ from backend.app.core.logging import configure_logging
 from backend.app.services.job_manager import InMemoryJobManager
 from backend.app.services.gemini_feedback_service import GeminiFeedbackService
 from backend.app.services.pipeline_orchestrator import AnalysisPipelineOrchestrator
-from backend.app.api.v1 import health, analysis, manifest, history
+from backend.app.api.v1 import health, analysis, manifest, history, batch
 from backend.app.services.history_service import HistoryService
+from backend.app.services.batch_manager import BatchManager
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,7 @@ async def lifespan(app: FastAPI):
     app.state.history_service = None
     if getattr(settings, "history_enabled", True):
         app.state.history_service = HistoryService(db_path=settings.history_db_path)
+    app.state.batch_manager = BatchManager()
 
     app.state.orchestrator = AnalysisPipelineOrchestrator(
         job_manager=app.state.job_manager,
@@ -146,6 +148,7 @@ def create_app() -> FastAPI:
     app.include_router(analysis.router, prefix=prefix)
     app.include_router(manifest.router, prefix=prefix)
     app.include_router(history.router, prefix=prefix)
+    app.include_router(batch.router, prefix=prefix)
 
     # ── Ghost Overlay: serve canonical benchmark profiles ──────────────────
     from fastapi.responses import FileResponse
@@ -163,6 +166,24 @@ def create_app() -> FastAPI:
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():
         from fastapi.staticfiles import StaticFiles
+
+        @app.get("/", include_in_schema=False)
+        async def serve_home():
+            home = static_dir / "home.html"
+            return FileResponse(str(home if home.exists() else static_dir / "index.html"))
+
+        @app.get("/lab", include_in_schema=False)
+        async def serve_lab():
+            return FileResponse(str(static_dir / "index.html"))
+
+        @app.get("/batch", include_in_schema=False)
+        async def serve_batch():
+            return FileResponse(str(static_dir / "batch.html"))
+
+        @app.get("/history", include_in_schema=False)
+        async def serve_history():
+            return FileResponse(str(static_dir / "history.html"))
+
         app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
 
     return app

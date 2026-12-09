@@ -3,14 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CricLens — Historical Performance Tracking & Comparison</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var _s = localStorage.getItem('color-scheme');
+      if (_s === 'light' || _s === 'dark') document.querySelector('meta[name="color-scheme"]').content = _s;
+    } catch (e) {}
+  </script>
+  <title>Squad &amp; History — CricLens Academy</title>
   <meta name="description" content="Longitudinal cricket stroke analysis, metric trend charts, and side-by-side session comparisons powered by offline Chart.js and SQLite.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
   <!-- Bundled local Chart.js (Zero CDN dependency for offline reliability) -->
   <script src="/vendor/chart.umd.min.js"></script>
   <script src="/history_view.js"></script>
+  <style>
+    :root {
+      --border-focus: var(--accent-border);
+      --accent-sky: var(--info);
+    }
+    body {
+      background: var(--bg-canvas) !important;
+      color: var(--text-main) !important;
+    }
+    .card, .stat-box, .modal-box, .session-card, .filter-bar, footer {
+      background: var(--bg-surface) !important;
+      border-color: var(--border-subtle) !important;
+      color: var(--text-main) !important;
+    }
+    select, input {
+      background: var(--bg-inset) !important;
+      border-color: var(--border-strong) !important;
+      color: var(--text-main) !important;
+    }
+  </style>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -371,30 +399,19 @@
 </head>
 <body>
 
-  <!-- Navigation -->
-  <header>
-    <a href="/" class="brand">
-      <div class="brand-icon">🏏</div>
-      <div>
-        <span class="brand-title">CricLens</span>
-        <span class="brand-tag">Analytics</span>
-      </div>
-    </a>
-    <div class="header-actions">
-      <a href="/" class="nav-btn">← Back to Studio</a>
-      <button class="nav-btn primary" id="btnReconcile" title="Reconcile database from stored results on disk">
-        <span>🔄</span> Reconcile Database
-      </button>
-      <a href="/docs" target="_blank" class="nav-btn">API Docs</a>
-    </div>
-  </header>
+  <div class="bg-subtle-grid" aria-hidden="true"></div>
+  <div id="cl-header-mount"></div>
 
   <main>
     <!-- Hero Header -->
-    <div class="hero-section">
+    <div class="hero-section" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem;">
       <div class="hero-title">
-        <h1>Historical Performance Tracking</h1>
-        <p>Analyze longitudinal biomechanical metrics over time, inspect shot type distributions, and evaluate side-by-side session comparisons.</p>
+        <h1 style="font-family:var(--font-display); background:none; -webkit-text-fill-color:initial; color:var(--text-main);">Squad &amp; Performance History</h1>
+        <p>Track individual batter progression over weeks, inspect shot distributions, and run side-by-side before/after session comparisons.</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button class="cl-btn cl-btn-secondary" id="btnReconcile" style="padding:0.45rem 0.9rem; font-size:0.82rem;" title="Reconcile database from stored results on disk">Reconcile Database</button>
+        <a href="/batch" class="cl-btn cl-btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;">New Batch Session &rarr;</a>
       </div>
     </div>
 
@@ -1035,5 +1052,6 @@
       }
     }
   </script>
+  <script src="/nav.js"></script>
 </body>
 </html>

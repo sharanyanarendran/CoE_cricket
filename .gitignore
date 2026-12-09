@@ -27,6 +27,7 @@ data/processed/*
 data/annotations/*
 !data/annotations/.gitkeep
 data/results/
+data/batches/
 
 # Training runs & TensorBoard logs
 runs/

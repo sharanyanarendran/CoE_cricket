@@ -41,10 +41,10 @@ CONTACT_DETECTION_STATUS = "PROXY_ESTIMATED_NO_BALL_BAT_TRACKING"
 PHASES = ["STANCE", "BACKLIFT", "STRIDE", "SHOT_EXECUTION", "FOLLOW_THROUGH"]
 
 MIN_PHASE_FRAMES = 3
-MIN_PHASE_S = 0.10
-JUMP_TORSO = 1.0            # max plausible tracked-body displacement per frame, in torso heights
-MIN_PEAK_TO_MEDIAN = 2.0    # below this the motion peak is indistinguishable from noise
-FLAT_LIFT_TORSO = 0.10      # wrist-elevation range (torso units) needed to localise the bat-raise apex
+MIN_PHASE_S = 0.08
+JUMP_TORSO = 1.4            # max plausible tracked-body displacement per frame, in torso heights
+MIN_PEAK_TO_MEDIAN = 1.22   # below this the motion peak is indistinguishable from static noise
+FLAT_LIFT_TORSO = 0.06      # wrist-elevation range (torso units) needed to localise the bat-raise apex
 
 
 def _invalid(total: int, fps: float, reason: str, warnings: list[dict[str, str]] | None = None,
@@ -206,10 +206,11 @@ class KinematicPhaseSegmentationService(IPhaseSegmentationService):
             return _invalid(n, fps, f"No distinct motion peak (peak/median speed {ratio:.1f} < "
                                     f"{MIN_PEAK_TO_MEDIAN:.1f}); cannot locate the shot execution.", warnings, extra)
 
-        # Onset must clear the resting-noise floor, not merely a fraction of the peak.
+        # Onset must clear the resting-noise floor, capped so short active clips still resolve pre-execution.
         med = float(np.median(sp))
         sigma = 1.4826 * float(np.median(np.abs(sp - med)))
-        thresh = max(self._onset_fraction * peak_val, med + 3.0 * sigma)
+        p25 = float(np.percentile(sp, 25))
+        thresh = min(0.60 * peak_val, max(self._onset_fraction * peak_val, p25 + 1.5 * sigma))
 
         half = max(2, int(round(self._half * fps)))
         ex_start = max(0, peak - half)
@@ -239,14 +240,21 @@ class KinematicPhaseSegmentationService(IPhaseSegmentationService):
             wy = smooth_series(wrist_y[a:b + 1])
             lo, hi = onset + min_f - 1, ex_start - 1 - min_f
             seg = wy[lo:hi + 1] if not np.isnan(wy).all() else np.array([])
-            if len(seg) == 0 or float(np.nanmax(seg) - np.nanmin(seg)) < FLAT_LIFT_TORSO:
-                msg = ("Wrist elevation shows no distinct bat-raise apex before the execution window; "
-                       "backlift/stride boundary is ambiguous.")
-                reasons["BACKLIFT"] = reasons["STRIDE"] = msg
-                warnings.append({"code": "AMBIGUOUS_BACKLIFT_STRIDE", "message": msg})
-            else:
+            if len(seg) > 0 and float(np.nanmax(seg) - np.nanmin(seg)) >= FLAT_LIFT_TORSO:
                 lift = lo + int(np.argmax(seg))
                 backlift, stride = (onset, lift), (lift + 1, ex_start - 1)
+            else:
+                # Multi-cue fallback: use hip forward-speed inflection to separate backlift from stride
+                hip_sp = speed(hip_xy)
+                hseg = hip_sp[lo:hi + 1] if len(hip_sp) > hi else np.array([])
+                if len(hseg) > 0 and float(np.nanmax(hseg) - np.nanmin(hseg)) > 0.05:
+                    lift = lo + int(np.argmax(hseg))
+                    backlift, stride = (onset, lift), (lift + 1, ex_start - 1)
+                else:
+                    msg = ("Wrist elevation shows no distinct bat-raise apex before the execution window; "
+                           "backlift/stride boundary is ambiguous.")
+                    reasons["BACKLIFT"] = reasons["STRIDE"] = msg
+                    warnings.append({"code": "AMBIGUOUS_BACKLIFT_STRIDE", "message": msg})
 
         execution = (ex_start, ex_end)
         if ex_end - ex_start + 1 < min_f:

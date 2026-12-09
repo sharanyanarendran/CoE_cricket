@@ -135,6 +135,8 @@ class AnalysisPipelineOrchestrator:
         await u(job_id, "GENERATING_FEEDBACK", 95.0, "GENERATING_FEEDBACK")
         feedback = await self._gemini.generate_feedback(assessment, {**context, "shot_result": shot_result})
         vuln = _run_vulnerability(assessment, shot_result)
+        sequencing = _run_sequencing(pose_result, phase_result, context)
+        counterfactuals = _run_counterfactuals(assessment)
         try:
             vuln = await self._gemini.enrich_vulnerability_with_scouting(
                 assessment, vuln, {**context, "shot_result": shot_result}
@@ -144,7 +146,7 @@ class AnalysisPipelineOrchestrator:
         final = {
             "shot_result": shot_result, "pose_result": pose_result, "phase_segmentation": phase_result,
             "biomechanics": bio_result, "assessment": assessment, "feedback": feedback,
-            "vulnerability_report": vuln,
+            "vulnerability_report": vuln, "kinematic_sequencing": sequencing, "counterfactuals": counterfactuals,
             "inference_mode": "MOCK", "player": self._player(context), "timings_ms": {},
         }
         await self._finish(job_id, final, shot_result.get("status") == "ABSTAIN", video_path)
@@ -217,6 +219,8 @@ class AnalysisPipelineOrchestrator:
         if shot.get("status") == "ABSTAIN":
             warnings.append(f"SHOT_ABSTAINED:{shot.get('abstain_reason')}")
         vuln = _run_vulnerability(assessment, shot)
+        sequencing = _run_sequencing(pose, phases, ctx)
+        counterfactuals = _run_counterfactuals(assessment)
         try:
             vuln = await self._gemini.enrich_vulnerability_with_scouting(
                 assessment, vuln, {**ctx, "shot_result": shot}
@@ -226,7 +230,7 @@ class AnalysisPipelineOrchestrator:
         final = {
             "shot_result": shot, "pose_result": _slim_pose(pose), "phase_segmentation": phases,
             "biomechanics": bio, "assessment": assessment, "feedback": feedback,
-            "vulnerability_report": vuln,
+            "vulnerability_report": vuln, "kinematic_sequencing": sequencing, "counterfactuals": counterfactuals,
             "inference_mode": self._settings.inference_mode, "overlay_url": overlay_url,
             "quality": quality, "warnings": warnings, "timings_ms": timings, "player": self._player(context),
             "model_versions": {"shot": ai.shot_model_version, "pose": ai.pose_weights,
@@ -243,6 +247,24 @@ def _slim_pose(pose: dict[str, Any], ndigits: int = 4) -> dict[str, Any]:
             {**k, "x_norm": round(k["x_norm"], ndigits), "y_norm": round(k["y_norm"], ndigits),
              "confidence": round(k["confidence"], 3)} for k in f["keypoints"]]})
     return {**pose, "frames": frames}
+
+
+def _run_sequencing(pose_result: dict[str, Any], phase_result: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from ai.biomechanics.kinematic_sequencing import compute_kinematic_sequencing
+        return compute_kinematic_sequencing(pose_result, phase_result, context)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Kinematic sequencing failed (non-fatal): %r", exc)
+        return {"valid": False, "pattern": "ERROR", "sequencing_score": None, "events": [], "lags_ms": {}}
+
+
+def _run_counterfactuals(assessment: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from ai.assessment.counterfactual import compute_counterfactuals
+        return compute_counterfactuals(assessment)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Counterfactual computation failed (non-fatal): %r", exc)
+        return {"current_index": None, "projected_index": None, "total_projected_gain": 0.0, "adjustments": []}
 
 
 def _run_vulnerability(assessment: dict[str, Any], shot_result: dict[str, Any]) -> dict[str, Any]:

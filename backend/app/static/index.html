@@ -3,10 +3,86 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CricLens – AI Cricket Batting Biomechanics</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var _s = localStorage.getItem('color-scheme');
+      if (_s === 'light' || _s === 'dark') document.querySelector('meta[name="color-scheme"]').content = _s;
+    } catch (e) {}
+  </script>
+  <title>Clip Lab — CricLens Academy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    :root {
+      --bg-primary: var(--bg-canvas);
+      --bg-secondary: var(--bg-surface-2);
+      --border-focus: var(--accent);
+      --accent-gold: var(--warn);
+      --accent-ruby: var(--danger);
+      --accent-cyan: var(--info);
+    }
+    body {
+      background: var(--bg-canvas) !important;
+      color: var(--text-main) !important;
+    }
+    .card, .metric-box, .phase-pill, .feedback-box, .shot-banner, .drill-card {
+      background: var(--bg-surface) !important;
+      border-color: var(--border-subtle) !important;
+      color: var(--text-main) !important;
+    }
+    .drop-zone, .prob-bar-bg, .progress-bar-bg, .form-select, .form-input, select, input[type="text"], input[type="number"] {
+      background: var(--bg-inset) !important;
+      border-color: var(--border-strong) !important;
+      color: var(--text-main) !important;
+    }
+    .cl-lab-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin: 16px 0;
+    }
+    .cl-lab-panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .seq-timeline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 720px) { .seq-timeline { grid-template-columns: repeat(2, 1fr); } }
+    .seq-step {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .cf-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+  </style>
   <style>
     :root {
       --bg-primary: #0a0f1d;
@@ -989,33 +1065,20 @@
 </head>
 <body>
 
-  <!-- Navigation -->
-  <header>
-    <a href="/" class="brand">
-      <div class="brand-icon">🏏</div>
-      <div>
-        <span class="brand-title">CricLens</span>
-        <span class="brand-tag">AI Studio</span>
-      </div>
-    </a>
-    <div class="header-actions">
-      <div class="pill-badge" id="backendBadge">
-        <span class="status-dot"></span>
-        <span id="backendStatusText">Checking Backend...</span>
-      </div>
-      <a href="/history.html" class="nav-btn" style="color:var(--accent-emerald); border-color:rgba(16,185,129,0.35); background:rgba(16,185,129,0.08);">
-        <span>📊</span> Performance History
-      </a>
-      <button class="nav-btn" onclick="openManifestModal()">Supported Shots</button>
-      <a href="/docs" target="_blank" class="nav-btn">API Docs (Swagger)</a>
-    </div>
-  </header>
+  <div class="bg-subtle-grid" aria-hidden="true"></div>
+  <div id="cl-header-mount"></div>
 
   <!-- Main Studio -->
   <main>
-    <section class="hero">
-      <h1>Cricket Batting Biomechanics AI</h1>
-      <p>Precision shot recognition with ResNet18 FrameCNN, COCO-17 YOLO-Pose tracking, and 5-phase kinematic posture assessment.</p>
+    <section class="hero" style="padding: 1.5rem 0 1.25rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; text-align:left;">
+      <div>
+        <h1 style="font-size:clamp(1.6rem, 2.8vw, 2.1rem); margin:0 0 0.3rem; background:none; -webkit-text-fill-color:initial; color:var(--text-main);">Single Clip Biomechanics Lab</h1>
+        <p style="margin:0; font-size:0.94rem; color:var(--text-muted);">Frame-by-frame YOLO11n-Pose, 5-phase segmentation, kinematic sequencing, counterfactual fixes, and opposition scouting.</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button class="cl-btn cl-btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="openManifestModal()">Supported Shots</button>
+        <a href="/batch" class="cl-btn cl-btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;">Switch to Batch Nets &rarr;</a>
+      </div>
     </section>
 
     <div class="studio-grid">
@@ -1166,6 +1229,9 @@
             </div>
           </div>
 
+          <!-- Continuous Biomechanical Index Strip -->
+          <div id="bioIndexBanner" style="display:none; margin-top:12px;"></div>
+
           <!-- Result State & Warning Banner -->
           <div id="resultStateBanner" style="display:none;"></div>
 
@@ -1174,6 +1240,12 @@
 
           <!-- Interactive Video Playback with Live Pose Overlay Player -->
           <div id="posePlayerMount" style="margin-top: 14px; margin-bottom: 20px;"></div>
+
+          <!-- Kinematic Sequencing (Proximal-to-Distal Timing Lag) -->
+          <div id="kinematicSequencingPanel" style="display:none;"></div>
+
+          <!-- Counterfactual "Idealized You" Adjustments -->
+          <div id="counterfactualPanel" style="display:none;"></div>
 
           <!-- Top Predictions -->
           <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">Top Shot Classifications</h4>
@@ -1280,11 +1352,13 @@
         if (res.ok) {
           const data = await res.json();
           const badge = document.getElementById('backendStatusText');
-          badge.textContent = `${data.inference_mode} • v${data.version}`;
+          if (badge) badge.textContent = `${data.inference_mode} • v${data.version}`;
         }
       } catch (err) {
-        document.getElementById('backendStatusText').textContent = 'Backend Offline';
-        document.querySelector('.status-dot').style.background = '#f43f5e';
+        const badge = document.getElementById('backendStatusText');
+        if (badge) badge.textContent = 'Backend Offline';
+        const dot = document.querySelector('.status-dot');
+        if (dot) dot.style.background = '#f43f5e';
       }
     }
     checkHealth();
@@ -1756,7 +1830,8 @@
               <div style="color:var(--text-main); font-weight:500;">${r.display_name}</div>
               <div style="font-size:10px; color:var(--text-dim); margin-top:1px;">
                 ${rangeDisplay ? `Target: ${rangeDisplay} • ` : ''}Phase: ${(r.phase || 'Execution').replace(/_/g, ' ')}
-                ${r.reason ? ` • <span style="color:#fca5a5;">${r.reason}</span>` : ''}
+                ${r.reason ? ` • <span style="color:var(--danger);">${r.reason}</span>` : ''}
+                ${r.attribution ? `<div style="color:var(--text-muted); margin-top:2px;">${r.attribution}</div>` : ''}
               </div>
             </div>
             <div style="display:flex; gap:10px; align-items:center; text-align:right;">
@@ -1970,7 +2045,126 @@
         html += '</div>';
         vulnPanel.innerHTML = html;
       }
+
+      // ── Continuous Biomechanical Index Banner ───────────────────────────
+      const bioBanner = document.getElementById('bioIndexBanner');
+      const bi = assessment.biomechanical_index;
+      if (bioBanner && bi && bi.score != null) {
+        const sc = Number(bi.score);
+        const cls = sc >= 82 ? 'cl-badge-pass' : sc >= 65 ? 'cl-badge-warn' : 'cl-badge-fail';
+        const camView = result.quality && result.quality.camera_obliqueness ? result.quality.camera_obliqueness.estimated_view : null;
+        bioBanner.style.display = 'block';
+        bioBanner.innerHTML = `
+          <div class="cl-lab-panel" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0;">
+            <div>
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Continuous Biomechanical Index</div>
+              <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+                Severity-weighted across ${bi.assessed_rules}/${bi.total_rules} assessed checkpoints${camView ? ` &bull; View: ${camView.replace(/_/g, ' ')}` : ''}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-family:var(--font-mono); font-size:24px; font-weight:800; color:var(--text-main);">${sc.toFixed(1)}<span style="font-size:13px; color:var(--text-muted);">/100</span></span>
+              <span class="cl-badge ${cls}">Grade ${bi.grade}</span>
+            </div>
+          </div>
+        `;
+      } else if (bioBanner) {
+        bioBanner.style.display = 'none';
+      }
+
+      // ── Kinematic Sequencing (Proximal-to-Distal Timing Lag) ────────────
+      const seqPanel = document.getElementById('kinematicSequencingPanel');
+      const seq = result.kinematic_sequencing;
+      if (seqPanel && seq && seq.valid && Array.isArray(seq.events) && seq.events.length) {
+        const pCls = seq.pattern === 'IDEAL_PROXIMAL_TO_DISTAL' ? 'cl-badge-pass' : seq.pattern === 'EARLY_HANDS' ? 'cl-badge-fail' : 'cl-badge-warn';
+        seqPanel.style.display = 'block';
+        seqPanel.innerHTML = `
+          <div class="cl-lab-panel">
+            <div class="cl-lab-panel-title">
+              <span>Proximal-to-Distal Kinematic Sequencing</span>
+              <span class="cl-badge ${pCls}">${seq.pattern.replace(/_/g, ' ')} (${seq.sequencing_score}/100)</span>
+            </div>
+            <div style="font-size:13px; color:var(--text-secondary);">${seq.summary || ''}</div>
+            <div class="seq-timeline">
+              ${seq.events.map((ev, i) => `
+                <div class="seq-step">
+                  <div style="font-size:10px; font-weight:700; color:var(--accent); font-family:var(--font-mono);">0${i + 1}</div>
+                  <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-top:2px;">${ev.label}</div>
+                  <div style="font-size:12px; font-family:var(--font-mono); color:var(--text-secondary); margin-top:3px;">${ev.timestamp_ms} ms</div>
+                  <div style="font-size:10px; color:var(--text-muted);">Frame #${ev.frame_index} &bull; ${ev.peak_velocity} ${ev.unit}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (seqPanel) {
+        seqPanel.style.display = 'none';
+      }
+
+      // ── Counterfactual "Idealized You" Fix-It Panel ─────────────────────
+      const cfPanel = document.getElementById('counterfactualPanel');
+      const cf = result.counterfactuals;
+      if (cfPanel && cf && Array.isArray(cf.adjustments) && cf.adjustments.length) {
+        cfPanel.style.display = 'block';
+        cfPanel.innerHTML = `
+          <div class="cl-lab-panel">
+            <div class="cl-lab-panel-title">
+              <span>Counterfactual "Idealized You" Adjustments</span>
+              <span class="cl-badge cl-badge-pass">Projected: ${cf.current_index} &rarr; ${cf.projected_index} (+${cf.total_projected_gain} pts)</span>
+            </div>
+            <div style="font-size:13px; color:var(--text-secondary); margin-bottom:6px;">${cf.headline || ''}</div>
+            ${cf.adjustments.map(adj => `
+              <div class="cf-item">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--text-main);">${adj.display_name}</div>
+                  <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${adj.action_cue}</div>
+                </div>
+                <div style="text-align:right; flex-shrink:0;">
+                  <div class="cl-badge ${adj.current_status === 'FAIL' ? 'cl-badge-fail' : 'cl-badge-warn'}" style="font-family:var(--font-mono);">${adj.delta_label}</div>
+                  ${adj.projected_score_gain > 0 ? `<div style="font-size:11px; color:var(--accent); font-weight:700; margin-top:3px;">+${adj.projected_score_gain} pts</div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (cfPanel) {
+        cfPanel.style.display = 'none';
+      }
     }
+
+    // Auto-load from URL query params (?job_id=... or ?demo=...)
+    (async function handleQueryParams() {
+      const params = new URLSearchParams(window.location.search);
+      const jobId = params.get('job_id');
+      const demo = params.get('demo');
+      if (jobId) {
+        try {
+          const r = await fetch(`/api/v1/analysis/${encodeURIComponent(jobId)}`);
+          if (r.ok) {
+            const data = await r.json();
+            if (data.result) displayResults(data.result, jobId);
+          }
+        } catch (e) { console.warn('Failed to load job_id:', e); }
+      } else if (demo && /^[a-z0-9_.-]+\.mp4$/i.test(demo)) {
+        try {
+          const r = await fetch(`/demo_clips/${demo}`);
+          if (r.ok) {
+            const blob = await r.blob();
+            const f = new File([blob], demo, { type: 'video/mp4' });
+            if (typeof handleFileSelected === 'function') {
+              handleFileSelected(f);
+            } else {
+              activeVideoFile = f;
+              const txt = document.getElementById('dropZoneText');
+              if (txt) txt.textContent = `Selected: ${demo}`;
+            }
+            const btn = document.getElementById('analyzeBtn');
+            if (btn) btn.click();
+          }
+        } catch (e) { console.warn('Failed to auto-load demo:', e); }
+      }
+    })();
   </script>
+  <script src="/nav.js"></script>
 </body>
 </html>

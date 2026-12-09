@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 ALLOWED_MIME_TYPES = {"video/mp4", "video/quicktime"}
 MAX_SIZE_BYTES = 104_857_600  # 100 MB
-MIN_DURATION_SECONDS = 1.5
+MIN_DURATION_SECONDS = 0.8
 MAX_DURATION_SECONDS = 15.0
 
 

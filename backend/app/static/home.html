@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var _s = localStorage.getItem('color-scheme');
+      if (_s === 'light' || _s === 'dark') document.querySelector('meta[name="color-scheme"]').content = _s;
+    } catch (e) {}
+  </script>
+  <title>CricLens Academy — Cricket Batting Biomechanics &amp; Squad Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    .hero {
+      padding: 3.5rem 0 2.5rem;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding: 2rem 0 1.5rem; }
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.32rem 0.8rem;
+      border-radius: var(--radius-full);
+      margin-bottom: 1.15rem;
+    }
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4vw, 3.1rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin: 0 0 1rem;
+      color: var(--text-main);
+    }
+    .hero p {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-inline-size: 56ch;
+      margin: 0 0 1.75rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .hero-telemetry {
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .kpi-tile {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.1rem;
+    }
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 2.75rem 0 1.25rem;
+    }
+    .section-head h2 {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .section-head p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+    @media (max-width: 900px) {
+      .workflow-grid { grid-template-columns: 1fr; }
+    }
+    .wf-card {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      text-decoration: none;
+    }
+    .wf-icon {
+      inline-size: 42px;
+      block-size: 42px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .wf-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .wf-card p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin: 0;
+      flex: 1;
+    }
+    .wf-link {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 960px) {
+      .demo-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .demo-grid { grid-template-columns: 1fr; }
+    }
+    .demo-card {
+      padding: 1.15rem 1.25rem;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .demo-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .demo-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 960px) {
+      .pillars-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .pillars-grid { grid-template-columns: 1fr; }
+    }
+    .pillar {
+      padding: 1.25rem;
+    }
+    .pillar-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+    .pillar h4 {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      margin: 0 0 0.4rem;
+    }
+    .pillar p {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-subtle-grid" aria-hidden="true"></div>
+  <div id="cl-header-mount"></div>
+
+  <main class="cl-container">
+    <section class="hero cl-animate-in">
+      <div>
+        <div class="hero-eyebrow">Cricket Academy Biomechanics SaaS</div>
+        <h1>Turn every net session into squad-wide biomechanical intelligence.</h1>
+        <p>
+          Built for academy head coaches and performance analysts. Upload a full net session in bulk or inspect a single stroke frame-by-frame with markerless YOLO11n-Pose, proximal-to-distal kinematic sequencing, and counterfactual fix-it coaching.
+        </p>
+        <div class="hero-actions">
+          <a href="/batch" class="cl-btn cl-btn-primary">Start Batch Net Session</a>
+          <a href="/lab" class="cl-btn cl-btn-secondary">Open Single Clip Lab</a>
+          <a href="/history" class="cl-btn cl-btn-secondary">Squad Roster &amp; History</a>
+        </div>
+      </div>
+
+      <div class="cl-card hero-telemetry" aria-label="Academy live telemetry">
+        <div class="kpi-tile">
+          <div class="kpi-label">Sessions Analyzed</div>
+          <div class="kpi-val" id="kpiSessions">—</div>
+          <div class="kpi-sub">Tracked in SQLite history</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Active Squad</div>
+          <div class="kpi-val" id="kpiPlayers">—</div>
+          <div class="kpi-sub">Distinct batters tracked</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Rule Pass Rate</div>
+          <div class="kpi-val" id="kpiPassRate">—</div>
+          <div class="kpi-sub">Across assessed checks</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Batch Net Sessions</div>
+          <div class="kpi-val" id="kpiBatches">—</div>
+          <div class="kpi-sub">Multi-player coach queues</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>Academy Workflows</h2>
+      <p>One consistent pipeline from smartphone capture to actionable coaching</p>
+    </div>
+
+    <section class="workflow-grid cl-animate-in">
+      <a href="/batch" class="cl-card cl-card-interactive wf-card">
+        <div class="wf-icon" aria-hidden="true">01</div>
+        <h3>Batch Net Session Queue</h3>
+        <p>Drop up to 20 smartphone clips from a net session, tag each batter and camera angle, and generate a ranked squad report with one-click CSV export.</p>
+        <span class="wf-link">Launch Batch Queue &rarr;</span>
+      </a>
+
+      <a href="/lab" class="cl-card cl-card-interactive wf-card">
+        <div class="wf-icon" aria-hidden="true">02</div>
+        <h3>Single Clip Biomechanics Lab</h3>
+        <p>Scrub 5-phase stroke timelines with live skeleton &amp; Ghost Overlay, inspect continuous 0–100 scores, kinematic sequencing lags, counterfactual fixes, and opposition scouting dossiers.</p>
+        <span class="wf-link">Open Clip Lab &rarr;</span>
+      </a>
+
+      <a href="/history" class="cl-card cl-card-interactive wf-card">
+        <div class="wf-icon" aria-hidden="true">03</div>
+        <h3>Squad Progress &amp; Comparison</h3>
+        <p>Filter longitudinal trends by player, track biomechanical improvements week over week, and run side-by-side before/after session comparisons.</p>
+        <span class="wf-link">View Squad Hub &rarr;</span>
+      </a>
+    </section>
+
+    <div class="section-head">
+      <h2>Instant Real-Clip Demos</h2>
+      <p>Launch a real cricket video straight into the Clip Lab with one click</p>
+    </div>
+
+    <section class="demo-grid cl-animate-in">
+      <a href="/lab?demo=cover_drive.mp4" class="cl-card cl-card-interactive demo-card">
+        <div class="demo-card-top">
+          <span class="demo-title">Cover Drive</span>
+          <span class="cl-badge cl-badge-pass">Front Foot</span>
+        </div>
+        <div class="demo-meta">Real clip &bull; Shows counterfactual fix-it targets</div>
+      </a>
+      <a href="/lab?demo=straight_drive.mp4" class="cl-card cl-card-interactive demo-card">
+        <div class="demo-card-top">
+          <span class="demo-title">Straight Drive</span>
+          <span class="cl-badge cl-badge-pass">5/5 Phases</span>
+        </div>
+        <div class="demo-meta">Real clip &bull; Full 5-phase kinetic segmentation</div>
+      </a>
+      <a href="/lab?demo=pull.mp4" class="cl-card cl-card-interactive demo-card">
+        <div class="demo-card-top">
+          <span class="demo-title">Pull Shot</span>
+          <span class="cl-badge cl-badge-info">Back Foot</span>
+        </div>
+        <div class="demo-meta">Real clip &bull; High pose confidence &amp; sequencing</div>
+      </a>
+      <a href="/lab?demo=sweep.mp4" class="cl-card cl-card-interactive demo-card">
+        <div class="demo-card-top">
+          <span class="demo-title">Sweep Shot</span>
+          <span class="cl-badge cl-badge-warn">Spin Counter</span>
+        </div>
+        <div class="demo-meta">Real clip &bull; Low-centre balance &amp; timing lag</div>
+      </a>
+    </section>
+
+    <div class="section-head">
+      <h2>Engineered for Real-World Net Footage</h2>
+      <p>Zero-hallucination biomechanics with explicit uncertainty disclosure</p>
+    </div>
+
+    <section class="pillars-grid cl-animate-in">
+      <div class="cl-card pillar">
+        <div class="pillar-num">PERCEPTION</div>
+        <h4>Batter-Locked YOLO11n-Pose</h4>
+        <p>Scale-consistent tracking with occlusion coasting and confidence-weighted interpolation across brief impact motion blur.</p>
+      </div>
+      <div class="cl-card pillar">
+        <div class="pillar-num">SCORING</div>
+        <h4>Continuous 0–100 Index</h4>
+        <p>Severity-weighted biomechanical index sensitive to margin, phase criticality, and player height — replacing coarse pass/fail ladders.</p>
+      </div>
+      <div class="cl-card pillar">
+        <div class="pillar-num">TIMING</div>
+        <h4>Kinematic Sequencing</h4>
+        <p>Measures proximal-to-distal peak velocity lags (Foot &rarr; Hip &rarr; Trunk &rarr; Wrists) to catch early hands and disconnected timing.</p>
+      </div>
+      <div class="cl-card pillar">
+        <div class="pillar-num">TRUST</div>
+        <h4>Selective Abstention</h4>
+        <p>Every checkpoint explains its keypoint confidence and frames used — abstaining transparently rather than hallucinating noisy angles.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/nav.js"></script>
+  <script>
+    (async function loadAcademyOverview() {
+      try {
+        const [statsRes, playersRes, batchesRes] = await Promise.all([
+          fetch('/api/v1/history/stats'),
+          fetch('/api/v1/history/players'),
+          fetch('/api/v1/batch'),
+        ]);
+        if (statsRes.ok) {
+          const stats = await statsRes.json();
+          document.getElementById('kpiSessions').textContent = stats.total_sessions ?? 0;
+          const pr = stats.overall_pass_rate != null ? `${Math.round(stats.overall_pass_rate * 100)}%` : '—';
+          document.getElementById('kpiPassRate').textContent = pr;
+        }
+        if (playersRes.ok) {
+          const players = await playersRes.json();
+          document.getElementById('kpiPlayers').textContent = Array.isArray(players) ? players.length : 0;
+        }
+        if (batchesRes.ok) {
+          const batches = await batchesRes.json();
+          document.getElementById('kpiBatches').textContent = Array.isArray(batches) ? batches.length : 0;
+        }
+      } catch (e) {
+        console.warn('Overview stats unavailable:', e);
+      }
+    })();
+  </script>
+</body>
+</html>
