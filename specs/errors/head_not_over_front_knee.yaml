@@ -1,0 +1,15 @@
+id: head_not_over_front_knee
+name: Head Behind Front Knee at Impact
+phase: impact
+description: Head position lags behind the lead knee at the moment of impact, causing weight to stay on the back foot and risking an aerial or sliced stroke.
+linked_feature_ids:
+  - head_over_front_knee_offset_norm
+threshold_reference:
+  feature_id: head_over_front_knee_offset_norm
+  operator: ">"
+  threshold_value: 0.10
+  units: normalized_torso_units
+  confidence_min: 0.65
+feedback_template: "At impact, your head was {measured_value:.2f} torso units behind your front knee. Focus on transferring your center of gravity forward so your eyes are directly over the contact point."
+severity: high
+coaching_cue: "Lead with the head toward the pitch of the ball."

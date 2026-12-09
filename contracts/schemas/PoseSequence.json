@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "CaptureMetadata": {
+      "additionalProperties": false,
+      "description": "Metadata recorded or specified at capture time.",
+      "properties": {
+        "height_cm": {
+          "anyOf": [
+            {
+              "maximum": 250.0,
+              "minimum": 100.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Batsman height in centimeters if provided",
+          "title": "Height Cm"
+        },
+        "age_band": {
+          "default": "open",
+          "description": "Competitive age grouping for benchmarking",
+          "enum": [
+            "u15",
+            "u19",
+            "senior",
+            "open"
+          ],
+          "title": "Age Band",
+          "type": "string"
+        },
+        "handedness": {
+          "default": "right",
+          "description": "Batting stance: right-handed or left-handed",
+          "enum": [
+            "right",
+            "left"
+          ],
+          "title": "Handedness",
+          "type": "string"
+        },
+        "camera_view": {
+          "default": "off_side_side_on",
+          "description": "Camera viewpoint relative to batsman",
+          "enum": [
+            "off_side_side_on",
+            "leg_side_side_on",
+            "side_on"
+          ],
+          "title": "Camera View",
+          "type": "string"
+        },
+        "fps": {
+          "default": 30.0,
+          "description": "Capture video framerate in frames per second",
+          "maximum": 240.0,
+          "minimum": 15.0,
+          "title": "Fps",
+          "type": "number"
+        }
+      },
+      "title": "CaptureMetadata",
+      "type": "object"
+    },
+    "Joint": {
+      "additionalProperties": false,
+      "description": "2D or 3D coordinate of an anatomical keypoint.",
+      "properties": {
+        "name": {
+          "description": "Canonical keypoint identifier",
+          "title": "Name",
+          "type": "string"
+        },
+        "x": {
+          "description": "Horizontal coordinate",
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "description": "Vertical coordinate",
+          "title": "Y",
+          "type": "number"
+        },
+        "z": {
+          "default": 0.0,
+          "description": "Depth coordinate if available",
+          "title": "Z",
+          "type": "number"
+        },
+        "confidence": {
+          "default": 1.0,
+          "description": "Keypoint visibility / detector score",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "x",
+        "y"
+      ],
+      "title": "Joint",
+      "type": "object"
+    },
+    "PoseFrame": {
+      "additionalProperties": false,
+      "description": "Single frame of extracted keypoints.",
+      "properties": {
+        "frame_index": {
+          "description": "Zero-indexed video frame number",
+          "minimum": 0,
+          "title": "Frame Index",
+          "type": "integer"
+        },
+        "timestamp_sec": {
+          "description": "Timestamp from video start",
+          "minimum": 0.0,
+          "title": "Timestamp Sec",
+          "type": "number"
+        },
+        "keypoints": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Joint"
+          },
+          "description": "Dictionary of keypoint name to Joint",
+          "title": "Keypoints",
+          "type": "object"
+        }
+      },
+      "required": [
+        "frame_index",
+        "timestamp_sec"
+      ],
+      "title": "PoseFrame",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Temporal sequence of raw detected poses.",
+  "properties": {
+    "frames": {
+      "description": "Chronological sequence of pose frames",
+      "items": {
+        "$ref": "#/$defs/PoseFrame"
+      },
+      "title": "Frames",
+      "type": "array"
+    },
+    "fps": {
+      "description": "Sequence framerate",
+      "minimum": 1.0,
+      "title": "Fps",
+      "type": "number"
+    },
+    "metadata": {
+      "$ref": "#/$defs/CaptureMetadata",
+      "description": "Video capture context"
+    }
+  },
+  "required": [
+    "frames",
+    "fps",
+    "metadata"
+  ],
+  "title": "PoseSequence",
+  "type": "object"
+}

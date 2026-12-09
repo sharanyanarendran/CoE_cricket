@@ -1,0 +1,37 @@
+shot_id: cover_drive
+version: 1.0.0
+name: Front Foot Cover Drive
+description: Biomechanical specification for the classic front foot cover drive in cricket.
+target_plane: sagittal_side_on
+handedness_supported:
+  - right
+  - left
+phases:
+  - id: stance
+    description: Initial stationary balanced stance prior to bowler release or backlift trigger.
+    required_features: []
+  - id: backlift
+    description: Initial upward bat movement and weight priming.
+    required_features:
+      - wrist_speed_peak
+  - id: stride
+    description: Forward stride towards the pitch of the ball with front heel plant.
+    required_features:
+      - stride_length_over_leg_length
+  - id: impact
+    description: Moment of bat contacting ball with head over knee and knee flexion.
+    required_features:
+      - front_knee_flexion
+      - head_over_front_knee_offset_norm
+      - front_foot_alignment_angle
+      - lead_elbow_angle
+  - id: follow_through
+    description: Controlled deceleration and high elbow finish.
+    required_features:
+      - trunk_lean
+      - lead_elbow_angle
+errors:
+  - head_not_over_front_knee
+  - front_foot_misaligned
+  - insufficient_front_knee_flexion
+  - poor_balance_follow_through

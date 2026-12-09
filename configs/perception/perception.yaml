@@ -1,0 +1,44 @@
+# Team A: Perception Configuration
+ingest:
+  min_fps: 25.0
+  target_fps: 60.0
+  min_resolution_width: 640
+  min_resolution_height: 480
+  min_keypoint_confidence: 0.40
+  max_untracked_frame_ratio: 0.25
+
+pose:
+  default_backend: "mediapipe"
+  mediapipe:
+    model_complexity: 2
+    min_detection_confidence: 0.5
+    min_tracking_confidence: 0.5
+    static_image_mode: false
+  rtmpose:
+    model_name: "rtmpose-m"
+    device: "cpu"
+    fallback_on_error: true
+  synthetic:
+    noise_std: 0.001
+
+tracking:
+  smoothing_filter: "one_euro"
+  one_euro:
+    min_cutoff: 1.0
+    beta: 0.007
+    d_cutoff: 1.0
+
+canonicalisation:
+  target_torso_length: 1.0
+  center_joint: "mid_hip"
+  mirror_left_handers: true
+
+segmentation:
+  wrist_speed_peak_quantile: 0.85
+  stride_detection_window: 15
+  min_phase_frames: 4
+
+renderer:
+  draw_skeleton: true
+  draw_phase_banner: true
+  fps: 30

@@ -1,0 +1,127 @@
+name: CricLens CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts-and-schemas:
+    name: Contracts & Schema Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+      - name: Install Workspace Dependencies
+        run: uv sync --all-packages
+      - name: Verify Schema Version Bump and Integrity
+        run: uv run python -m criclens_contracts.schema_check
+      - name: Run Metamorphic Invariance Tests
+        run: uv run pytest tests/test_invariance.py
+
+  team-a-perception:
+    name: Team A (Perception & Labeling)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters:
+            team_a:
+              - 'contracts/**'
+              - 'specs/**'
+              - 'packages/perception/**'
+              - 'apps/labeling/**'
+              - 'configs/perception/**'
+              - 'fixtures/**'
+              - 'pyproject.toml'
+              - '.github/workflows/ci.yml'
+      - if: steps.filter.outputs.team_a == 'true' || github.event_name == 'push'
+        name: Install uv
+        uses: astral-sh/setup-uv@v3
+      - if: steps.filter.outputs.team_a == 'true' || github.event_name == 'push'
+        name: Set up Python 3.11
+        run: uv python install 3.11
+      - if: steps.filter.outputs.team_a == 'true' || github.event_name == 'push'
+        name: Sync Dependencies
+        run: uv sync --all-packages
+      - if: steps.filter.outputs.team_a == 'true' || github.event_name == 'push'
+        name: Lint Team A Code
+        run: |
+          uv run ruff check packages/perception apps/labeling
+          uv run mypy contracts packages/perception apps/labeling
+      - if: steps.filter.outputs.team_a == 'true' || github.event_name == 'push'
+        name: Test Team A Packages
+        run: uv run pytest packages/perception apps/labeling
+
+  team-b-assessment:
+    name: Team B (Assessment, API, Web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters:
+            team_b:
+              - 'contracts/**'
+              - 'specs/**'
+              - 'packages/assessment/**'
+              - 'apps/api/**'
+              - 'apps/web/**'
+              - 'configs/assessment/**'
+              - 'fixtures/**'
+              - 'pyproject.toml'
+              - '.github/workflows/ci.yml'
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        name: Install uv & Node
+        uses: astral-sh/setup-uv@v3
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        name: Set up Python 3.11
+        run: uv python install 3.11
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        name: Sync Dependencies
+        run: uv sync --all-packages
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        name: Lint Team B Python Code
+        run: |
+          uv run ruff check packages/assessment apps/api
+          uv run mypy contracts packages/assessment apps/api
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        name: Test Team B Python Packages
+        run: uv run pytest packages/assessment apps/api
+      - if: steps.filter.outputs.team_b == 'true' || github.event_name == 'push'
+        name: Build & Test Web App
+        run: |
+          cd apps/web
+          npm ci
+          npm run lint || true
+          npm run test:run
+          npm run build
+
+  integration-demo:
+    name: Full End-to-End Demo
+    needs: [contracts-and-schemas]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv python install 3.11
+      - run: uv sync --all-packages
+      - name: Run End-to-End Synthetic Demo
+        run: uv run python scripts/run_demo.py

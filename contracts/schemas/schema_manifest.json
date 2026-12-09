@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "models": {
+    "CaptureMetadata": "3f815ced048f8ff096d26d395f9d679350bc3f1e1e9f675c5ccf7b407f6c8574",
+    "Joint": "b5d1e7593b05b4a1d5806388a1b17706ee96f08d1e2c5722ba6494211c5fb207",
+    "PoseFrame": "cbee7c4a35d8889d922ee7dd80a81af0a6928a2d84571a087b0e8ee1fc2e6594",
+    "PoseSequence": "ed5e9805ba3288fee51164ea45610e4fb31c4fc9ffdd258fc6734be3a8e97480",
+    "CanonicalSequence": "b8c9ee596325d9c1359c29df9d9746a81738f38dec4667c90e5bbaaf092a2fe9",
+    "PhaseInterval": "70015e02d2bc5d8baf1f7ca083d90f8f331e87b9b2fab3319d4148e29681922f",
+    "PhaseSegmentation": "c057ac26cd3740b904afeb3b9c2f2cdf3ed79a379b0e3e9c06b8d6b04cd6d4d7",
+    "FeatureValue": "06ac0da3c603e896eac45d19a800202b43c4f0919272464c070cad7d2dfdf764",
+    "FeatureBundle": "e5e289b6808812767c77147565c24ddbe1627002dd6be48fbde8d03d0c61c5f1",
+    "AssessmentError": "bdcb7c1ac77dc039d32da465a7b7f5cf1f743881a4cf4f9456a046843860aa33",
+    "AssessmentResult": "22f150e4d9d9346972697d32af12935bcf6979166c3d56f14d86eb5f61a182df",
+    "FeedbackItem": "cc782ef68c2699293a88a90cb5b82f0e5a554f697f77dafc9388a6a4ee201a2d",
+    "FeedbackReport": "d982e73fba7341cdedc61c04b9b8abd0761c914d623e90f46baf6d9901b51a25"
+  }
+}

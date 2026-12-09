@@ -1,0 +1,42 @@
+# Team B: Assessment Configuration
+rules_engine:
+  specs_dir: "specs/errors"
+  strict_confidence_check: true
+  min_overall_confidence: 0.50
+
+models:
+  default_model: "rules_baseline"
+  xgboost:
+    n_estimators: 100
+    max_depth: 3
+    learning_rate: 0.05
+    subsample: 0.8
+    random_state: 42
+
+calibration:
+  method: "sigmoid"
+  abstain_probability_band: [0.40, 0.60]
+  min_feature_confidence_to_decide: 0.55
+
+evaluation:
+  bootstrap_iterations: 1000
+  confidence_interval: 0.95
+  height_bins_cm:
+    - [140, 165]
+    - [165, 180]
+    - [180, 210]
+  age_bands:
+    - "u15"
+    - "u19"
+    - "senior"
+
+feedback:
+  app_name: "CricLens"
+  prohibit_medical_language: true
+  forbidden_terms:
+    - "injury"
+    - "tear"
+    - "damage"
+    - "pathology"
+    - "strain"
+    - "risk of harm"

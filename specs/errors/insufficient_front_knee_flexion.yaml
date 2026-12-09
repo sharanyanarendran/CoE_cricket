@@ -1,0 +1,15 @@
+id: insufficient_front_knee_flexion
+name: Insufficient Front Knee Flexion
+phase: impact
+description: Lead knee remains stiff or nearly straight at impact, preventing batsman from getting down to the ball and controlling bounce.
+linked_feature_ids:
+  - front_knee_flexion
+threshold_reference:
+  feature_id: front_knee_flexion
+  operator: ">"
+  threshold_value: 142.0
+  units: degrees
+  confidence_min: 0.65
+feedback_template: "Your front knee angle at contact was {measured_value:.1f}°, indicating a stiff front leg. Bend deeper into the front knee (around 115° to 130°) to lower your base and smother the movement."
+severity: high
+coaching_cue: "Bend your front knee and lean your weight into the shot."

@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "FeedbackItem": {
+      "additionalProperties": false,
+      "description": "Actionable coaching feedback card.",
+      "properties": {
+        "error_id": {
+          "description": "Associated error ID",
+          "title": "Error Id",
+          "type": "string"
+        },
+        "phase": {
+          "description": "Stroke phase",
+          "enum": [
+            "stance",
+            "backlift",
+            "stride",
+            "impact",
+            "follow_through"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "title": {
+          "description": "Card title",
+          "title": "Title",
+          "type": "string"
+        },
+        "feedback": {
+          "description": "Plain-language coaching explanation",
+          "title": "Feedback",
+          "type": "string"
+        },
+        "coaching_cue": {
+          "description": "Short actionable drill or mental cue",
+          "title": "Coaching Cue",
+          "type": "string"
+        },
+        "measured_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Actual measured value if available",
+          "title": "Measured Value"
+        },
+        "target_threshold": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ideal target range from rubric",
+          "title": "Target Threshold"
+        },
+        "severity": {
+          "default": "medium",
+          "description": "Fault severity rating",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "abstained": {
+          "default": false,
+          "description": "Whether feedback is in abstained state",
+          "title": "Abstained",
+          "type": "boolean"
+        },
+        "detected": {
+          "default": false,
+          "description": "Whether fault was actively detected",
+          "title": "Detected",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "error_id",
+        "phase",
+        "title",
+        "feedback",
+        "coaching_cue"
+      ],
+      "title": "FeedbackItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Complete user-facing feedback report.",
+  "properties": {
+    "app_name": {
+      "default": "CricLens",
+      "description": "Application name constant",
+      "title": "App Name",
+      "type": "string"
+    },
+    "shot_name": {
+      "default": "Front Foot Cover Drive",
+      "description": "Analyzed cricket stroke",
+      "title": "Shot Name",
+      "type": "string"
+    },
+    "player_summary": {
+      "description": "Summary coaching statement",
+      "title": "Player Summary",
+      "type": "string"
+    },
+    "items": {
+      "description": "Feedback cards for player",
+      "items": {
+        "$ref": "#/$defs/FeedbackItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "overall_rating": {
+      "description": "Qualitative rating (e.g., Proficient, Developing)",
+      "title": "Overall Rating",
+      "type": "string"
+    },
+    "confidence_score": {
+      "description": "System evaluation confidence",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence Score",
+      "type": "number"
+    },
+    "generated_at": {
+      "description": "ISO 8601 generation timestamp",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "raw_metrics": {
+      "additionalProperties": true,
+      "description": "Supplementary metric dictionary for UI rendering",
+      "title": "Raw Metrics",
+      "type": "object"
+    }
+  },
+  "required": [
+    "player_summary",
+    "items",
+    "overall_rating",
+    "confidence_score",
+    "generated_at"
+  ],
+  "title": "FeedbackReport",
+  "type": "object"
+}

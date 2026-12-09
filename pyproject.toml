@@ -1,0 +1,117 @@
+[project]
+name = "criclens-workspace"
+version = "0.1.0"
+description = "CricLens Biomechanical Cricket Stroke Analysis Monorepo"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "criclens_contracts",
+    "criclens_perception",
+    "criclens_assessment",
+    "criclens_api",
+    "criclens_labeling",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "hypothesis>=6.100.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "types-PyYAML>=6.0.0",
+    "httpx>=0.27.0",
+    "pre-commit>=3.7.0",
+]
+
+[tool.uv.workspace]
+members = [
+    "contracts",
+    "packages/perception",
+    "packages/assessment",
+    "apps/api",
+    "apps/labeling",
+]
+
+[tool.uv.sources]
+criclens_contracts = { workspace = true }
+criclens_perception = { workspace = true }
+criclens_assessment = { workspace = true }
+criclens_api = { workspace = true }
+criclens_labeling = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "TID",  # flake8-tidy-imports
+]
+ignore = [
+    "E501", # line too long (handled by formatter)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "criclens_contracts",
+    "criclens_perception",
+    "criclens_assessment",
+    "criclens_api",
+    "criclens_labeling",
+    "fixtures",
+]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = "criclens_contracts.*"
+strict = true
+
+[[tool.mypy.overrides]]
+module = [
+    "cv2.*",
+    "mediapipe.*",
+    "google.protobuf.*",
+    "scipy.*",
+    "sklearn.*",
+    "xgboost.*",
+    "pandas.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = [
+    "tests",
+    "contracts/tests",
+    "packages/perception/tests",
+    "packages/assessment/tests",
+    "apps/api/tests",
+    "apps/labeling/tests",
+]
+pythonpath = [
+    ".",
+    "contracts/src",
+    "packages/perception/src",
+    "packages/assessment/src",
+    "apps/api/src",
+    "apps/labeling/src",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

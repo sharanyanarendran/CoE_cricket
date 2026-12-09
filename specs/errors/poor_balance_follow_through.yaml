@@ -1,0 +1,15 @@
+id: poor_balance_follow_through
+name: Poor Balance on Follow-Through
+phase: follow_through
+description: Batsman falls away off-line or loses posture immediately post-impact rather than holding a disciplined, balanced follow-through pose.
+linked_feature_ids:
+  - trunk_lean
+threshold_reference:
+  feature_id: trunk_lean
+  operator: ">"
+  threshold_value: 22.0
+  units: degrees
+  confidence_min: 0.60
+feedback_template: "Your trunk lean reached {measured_value:.1f}° off vertical on completion, indicating loss of balance. Strive to hold your shape on the follow-through with a still head."
+severity: medium
+coaching_cue: "Hold your finish pose for two seconds after completing the stroke."

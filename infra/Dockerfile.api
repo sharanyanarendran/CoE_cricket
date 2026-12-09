@@ -1,0 +1,36 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies for OpenCV and builds
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
+    ffmpeg \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+# Copy workspace pyproject and packages
+COPY pyproject.toml /app/
+COPY contracts/ /app/contracts/
+COPY packages/ /app/packages/
+COPY apps/api/ /app/apps/api/
+COPY apps/labeling/ /app/apps/labeling/
+COPY configs/ /app/configs/
+COPY specs/ /app/specs/
+COPY fixtures/ /app/fixtures/
+
+# Install python workspace
+RUN uv sync --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
+ENV HOST=0.0.0.0
+ENV PORT=8000
+
+EXPOSE 8000
+
+CMD ["uvicorn", "criclens_api.main:app", "--host", "0.0.0.0", "--port", "8000"]

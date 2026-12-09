@@ -1,0 +1,17 @@
+[project]
+name = "criclens_contracts"
+version = "1.0.0"
+description = "Canonical domain contracts, data models, protocols, and schemas for CricLens"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pydantic>=2.7.0",
+    "pyyaml>=6.0.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/criclens_contracts"]

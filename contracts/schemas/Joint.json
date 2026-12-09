@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "description": "2D or 3D coordinate of an anatomical keypoint.",
+  "properties": {
+    "name": {
+      "description": "Canonical keypoint identifier",
+      "title": "Name",
+      "type": "string"
+    },
+    "x": {
+      "description": "Horizontal coordinate",
+      "title": "X",
+      "type": "number"
+    },
+    "y": {
+      "description": "Vertical coordinate",
+      "title": "Y",
+      "type": "number"
+    },
+    "z": {
+      "default": 0.0,
+      "description": "Depth coordinate if available",
+      "title": "Z",
+      "type": "number"
+    },
+    "confidence": {
+      "default": 1.0,
+      "description": "Keypoint visibility / detector score",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    }
+  },
+  "required": [
+    "name",
+    "x",
+    "y"
+  ],
+  "title": "Joint",
+  "type": "object"
+}

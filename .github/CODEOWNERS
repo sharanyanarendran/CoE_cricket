@@ -1,0 +1,22 @@
+# CricLens CODEOWNERS
+# Enforces code review ownership between Team A and Team B
+
+# Shared Core Contracts and Specifications: requires approval from both teams
+/contracts/               @team-a @team-b
+/specs/                   @team-a @team-b
+/fixtures/                @team-a @team-b
+/docs/architecture.md     @team-a @team-b
+/infra/                   @team-a @team-b
+/Makefile                 @team-a @team-b
+/pyproject.toml           @team-a @team-b
+
+# Team A: Perception and Annotation / Labeling
+/packages/perception/     @team-a
+/apps/labeling/           @team-a
+/configs/perception/      @team-a
+
+# Team B: Assessment, API, and Web Application
+/packages/assessment/     @team-b
+/apps/api/                @team-b
+/apps/web/                @team-b
+/configs/assessment/      @team-b

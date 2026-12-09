@@ -1,0 +1,45 @@
+{
+  "additionalProperties": false,
+  "description": "Frame interval and confidence for an identified stroke phase.",
+  "properties": {
+    "phase": {
+      "description": "Phase identifier",
+      "enum": [
+        "stance",
+        "backlift",
+        "stride",
+        "impact",
+        "follow_through"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "start_frame": {
+      "description": "Inclusive start frame index",
+      "minimum": 0,
+      "title": "Start Frame",
+      "type": "integer"
+    },
+    "end_frame": {
+      "description": "Inclusive end frame index",
+      "minimum": 0,
+      "title": "End Frame",
+      "type": "integer"
+    },
+    "confidence": {
+      "description": "Phase segmentation confidence",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    }
+  },
+  "required": [
+    "phase",
+    "start_frame",
+    "end_frame",
+    "confidence"
+  ],
+  "title": "PhaseInterval",
+  "type": "object"
+}

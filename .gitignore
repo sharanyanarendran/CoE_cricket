@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Web
+node_modules/
+dist/
+.vite/
+
+# Local storage & outputs
+storage/uploads/*
+storage/overlays/*
+!storage/uploads/.gitkeep
+!storage/overlays/.gitkeep
+
+# OS / IDE
+.DS_Store
+.env
+.env.*
+!.env.example

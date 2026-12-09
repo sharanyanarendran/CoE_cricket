@@ -1,0 +1,15 @@
+id: front_foot_misaligned
+name: Front Foot Misaligned
+phase: impact
+description: Lead toe is pointing excessively closed (toward mid-on) or excessively open, preventing free hip rotation and locking bat swing path.
+linked_feature_ids:
+  - front_foot_alignment_angle
+threshold_reference:
+  feature_id: front_foot_alignment_angle
+  operator: "<"
+  threshold_value: 35.0
+  units: degrees
+  confidence_min: 0.60
+feedback_template: "Your front foot angle was measured at {measured_value:.1f}° relative to the crease line. Aim to point your front toe between cover and extra cover (around 45° to 65°) to allow free swing through the line."
+severity: medium
+coaching_cue: "Point your front toe where you want the ball to go."

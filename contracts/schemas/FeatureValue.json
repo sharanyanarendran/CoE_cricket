@@ -1,0 +1,61 @@
+{
+  "additionalProperties": false,
+  "description": "Biomechanical feature extracted for a specific stroke phase.",
+  "properties": {
+    "feature_id": {
+      "description": "Unique feature identifier",
+      "title": "Feature Id",
+      "type": "string"
+    },
+    "value": {
+      "description": "Numerical feature measurement",
+      "title": "Value",
+      "type": "number"
+    },
+    "valid": {
+      "description": "True if keypoint quality was sufficient for measurement",
+      "title": "Valid",
+      "type": "boolean"
+    },
+    "confidence": {
+      "description": "Measurement reliability score",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "phase": {
+      "description": "Phase during which the feature is measured",
+      "enum": [
+        "stance",
+        "backlift",
+        "stride",
+        "impact",
+        "follow_through"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "units": {
+      "default": "",
+      "description": "Measurement units (e.g., degrees, ratio)",
+      "title": "Units",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "description": "Human-readable description",
+      "title": "Description",
+      "type": "string"
+    }
+  },
+  "required": [
+    "feature_id",
+    "value",
+    "valid",
+    "confidence",
+    "phase"
+  ],
+  "title": "FeatureValue",
+  "type": "object"
+}

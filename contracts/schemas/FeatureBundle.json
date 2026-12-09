@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "CaptureMetadata": {
+      "additionalProperties": false,
+      "description": "Metadata recorded or specified at capture time.",
+      "properties": {
+        "height_cm": {
+          "anyOf": [
+            {
+              "maximum": 250.0,
+              "minimum": 100.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Batsman height in centimeters if provided",
+          "title": "Height Cm"
+        },
+        "age_band": {
+          "default": "open",
+          "description": "Competitive age grouping for benchmarking",
+          "enum": [
+            "u15",
+            "u19",
+            "senior",
+            "open"
+          ],
+          "title": "Age Band",
+          "type": "string"
+        },
+        "handedness": {
+          "default": "right",
+          "description": "Batting stance: right-handed or left-handed",
+          "enum": [
+            "right",
+            "left"
+          ],
+          "title": "Handedness",
+          "type": "string"
+        },
+        "camera_view": {
+          "default": "off_side_side_on",
+          "description": "Camera viewpoint relative to batsman",
+          "enum": [
+            "off_side_side_on",
+            "leg_side_side_on",
+            "side_on"
+          ],
+          "title": "Camera View",
+          "type": "string"
+        },
+        "fps": {
+          "default": 30.0,
+          "description": "Capture video framerate in frames per second",
+          "maximum": 240.0,
+          "minimum": 15.0,
+          "title": "Fps",
+          "type": "number"
+        }
+      },
+      "title": "CaptureMetadata",
+      "type": "object"
+    },
+    "FeatureValue": {
+      "additionalProperties": false,
+      "description": "Biomechanical feature extracted for a specific stroke phase.",
+      "properties": {
+        "feature_id": {
+          "description": "Unique feature identifier",
+          "title": "Feature Id",
+          "type": "string"
+        },
+        "value": {
+          "description": "Numerical feature measurement",
+          "title": "Value",
+          "type": "number"
+        },
+        "valid": {
+          "description": "True if keypoint quality was sufficient for measurement",
+          "title": "Valid",
+          "type": "boolean"
+        },
+        "confidence": {
+          "description": "Measurement reliability score",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "phase": {
+          "description": "Phase during which the feature is measured",
+          "enum": [
+            "stance",
+            "backlift",
+            "stride",
+            "impact",
+            "follow_through"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "units": {
+          "default": "",
+          "description": "Measurement units (e.g., degrees, ratio)",
+          "title": "Units",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "description": "Human-readable description",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature_id",
+        "value",
+        "valid",
+        "confidence",
+        "phase"
+      ],
+      "title": "FeatureValue",
+      "type": "object"
+    },
+    "PhaseInterval": {
+      "additionalProperties": false,
+      "description": "Frame interval and confidence for an identified stroke phase.",
+      "properties": {
+        "phase": {
+          "description": "Phase identifier",
+          "enum": [
+            "stance",
+            "backlift",
+            "stride",
+            "impact",
+            "follow_through"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "start_frame": {
+          "description": "Inclusive start frame index",
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "description": "Inclusive end frame index",
+          "minimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "confidence": {
+          "description": "Phase segmentation confidence",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "phase",
+        "start_frame",
+        "end_frame",
+        "confidence"
+      ],
+      "title": "PhaseInterval",
+      "type": "object"
+    },
+    "PhaseSegmentation": {
+      "additionalProperties": false,
+      "description": "Stroke phase segmentation containing all 5 key intervals.",
+      "properties": {
+        "stance": {
+          "$ref": "#/$defs/PhaseInterval"
+        },
+        "backlift": {
+          "$ref": "#/$defs/PhaseInterval"
+        },
+        "stride": {
+          "$ref": "#/$defs/PhaseInterval"
+        },
+        "impact": {
+          "$ref": "#/$defs/PhaseInterval"
+        },
+        "follow_through": {
+          "$ref": "#/$defs/PhaseInterval"
+        },
+        "overall_confidence": {
+          "description": "Aggregated confidence across all phase boundaries",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Overall Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "stance",
+        "backlift",
+        "stride",
+        "impact",
+        "follow_through",
+        "overall_confidence"
+      ],
+      "title": "PhaseSegmentation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Collection of named biomechanical features across phases.",
+  "properties": {
+    "features": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FeatureValue"
+      },
+      "description": "Map of feature ID to extracted feature value",
+      "title": "Features",
+      "type": "object"
+    },
+    "metadata": {
+      "$ref": "#/$defs/CaptureMetadata",
+      "description": "Context metadata"
+    },
+    "phase_segmentation": {
+      "$ref": "#/$defs/PhaseSegmentation",
+      "description": "Underlying phase segmentation"
+    }
+  },
+  "required": [
+    "features",
+    "metadata",
+    "phase_segmentation"
+  ],
+  "title": "FeatureBundle",
+  "type": "object"
+}

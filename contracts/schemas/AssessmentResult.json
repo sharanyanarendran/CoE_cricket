@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "AssessmentError": {
+      "additionalProperties": false,
+      "description": "Evaluation result for a specific fault from specs/errors/*.yaml.",
+      "properties": {
+        "error_id": {
+          "description": "Canonical error identifier",
+          "title": "Error Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human readable fault name",
+          "title": "Name",
+          "type": "string"
+        },
+        "phase": {
+          "description": "Phase where error is manifested",
+          "enum": [
+            "stance",
+            "backlift",
+            "stride",
+            "impact",
+            "follow_through"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "probability": {
+          "description": "Model-predicted fault probability",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Probability",
+          "type": "number"
+        },
+        "detected": {
+          "description": "True if error threshold exceeded and confident",
+          "title": "Detected",
+          "type": "boolean"
+        },
+        "abstained": {
+          "description": "True if decision was abstained due to low confidence or ambiguity",
+          "title": "Abstained",
+          "type": "boolean"
+        },
+        "abstain_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explanation when assessment abstains",
+          "title": "Abstain Reason"
+        },
+        "confidence": {
+          "description": "Evaluation confidence",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "supporting_feature_ids": {
+          "description": "IDs of features justifying this assessment",
+          "items": {
+            "type": "string"
+          },
+          "title": "Supporting Feature Ids",
+          "type": "array"
+        },
+        "measured_values": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Numerical values extracted for supporting features",
+          "title": "Measured Values",
+          "type": "object"
+        },
+        "threshold_description": {
+          "default": "",
+          "description": "Rubric reference describing standard",
+          "title": "Threshold Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "error_id",
+        "name",
+        "phase",
+        "probability",
+        "detected",
+        "abstained",
+        "confidence"
+      ],
+      "title": "AssessmentError",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Comprehensive technical assessment across all evaluated errors.",
+  "properties": {
+    "errors": {
+      "description": "Evaluations for each defined error in rubric",
+      "items": {
+        "$ref": "#/$defs/AssessmentError"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "overall_score": {
+      "description": "Calculated technique score",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Overall Score",
+      "type": "number"
+    },
+    "abstained": {
+      "description": "True if the entire assessment abstained",
+      "title": "Abstained",
+      "type": "boolean"
+    },
+    "summary": {
+      "description": "High-level biomechanical technique summary",
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "errors",
+    "overall_score",
+    "abstained",
+    "summary"
+  ],
+  "title": "AssessmentResult",
+  "type": "object"
+}
