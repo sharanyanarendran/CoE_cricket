@@ -58,6 +58,8 @@
     const isHome = path === '/' || path === '/home.html';
     const isLab = path === '/lab' || path === '/index.html';
     const isBatch = path === '/batch' || path === '/batch.html';
+    const isPlayers = path === '/players' || path === '/players.html';
+    const isExp = path === '/experiments' || path === '/experiments.html';
     const isHistory = path === '/history' || path === '/history.html';
 
     mount.innerHTML = `
@@ -74,7 +76,9 @@
               <li><a class="cl-nav-link" href="/" ${isHome ? 'aria-current="page"' : ''}>Home</a></li>
               <li><a class="cl-nav-link" href="/lab" ${isLab ? 'aria-current="page"' : ''}>Clip Lab</a></li>
               <li><a class="cl-nav-link" href="/batch" ${isBatch ? 'aria-current="page"' : ''}>Batch Nets</a></li>
-              <li><a class="cl-nav-link" href="/history" ${isHistory ? 'aria-current="page"' : ''}>Squad &amp; History</a></li>
+              <li><a class="cl-nav-link" href="/players" ${isPlayers ? 'aria-current="page"' : ''}>Players</a></li>
+              <li><a class="cl-nav-link" href="/experiments" ${isExp ? 'aria-current="page"' : ''}>Experiments</a></li>
+              <li><a class="cl-nav-link" href="/history" ${isHistory ? 'aria-current="page"' : ''}>History</a></li>
             </ul>
           </nav>
 

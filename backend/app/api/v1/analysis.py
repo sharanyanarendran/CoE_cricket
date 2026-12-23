@@ -298,6 +298,26 @@ async def get_report(job_id: str, request: Request, settings: Settings = Depends
     }
 
 
+@router.get("/analysis/{job_id}/report.pdf", tags=["Analysis"], dependencies=[Depends(require_api_key)])
+async def get_report_pdf(job_id: str, request: Request, settings: Settings = Depends(get_settings)):
+    """Generate and download a 2-page executive PDF biomechanical & coaching dossier."""
+    from fastapi.responses import Response
+    from backend.app.services.pdf_report_service import generate_analysis_pdf
+
+    st = await _status(job_id, request, settings)
+    if st.result is None:
+        raise HTTPException(status_code=409, detail=f"Analysis not complete (status={st.status}).")
+    pdf_bytes = generate_analysis_pdf(job_id, st.result)
+    shot = (st.result.get("shot_result") or {}).get("shot_id") or "analysis"
+    player = ((st.result.get("player") or {}).get("player_id") or "batter").replace(" ", "_")
+    fname = f"criclens_{player}_{shot}_{job_id[:8]}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
 @router.delete("/analysis/{job_id}", tags=["Privacy"], dependencies=[Depends(require_api_key)])
 async def delete_analysis(job_id: str, request: Request, settings: Settings = Depends(get_settings)):
     """Privacy control: delete stored result + overlay for an analysis."""

@@ -154,7 +154,15 @@ def create_app() -> FastAPI:
     from fastapi.responses import FileResponse
     from fastapi import HTTPException
 
-    _BENCHMARK_PATH = Path(__file__).resolve().parents[2] / "data" / "benchmarks" / "canonical_kinematic_profiles.json"
+    _REPO_ROOT = Path(__file__).resolve().parents[2]
+    _BENCHMARK_PATH = _REPO_ROOT / "data" / "benchmarks" / "canonical_kinematic_profiles.json"
+    _REAL_BENCH_PATH = _REPO_ROOT / "docs" / "real_video_benchmark.json"
+    _EXP_ASSETS = {
+        "frame_cnn_cm.png": _REPO_ROOT / "ai/shot_recognition/models/frame_cnn_resnet18/confusion_matrix.png",
+        "frame_cnn_curves.png": _REPO_ROOT / "ai/shot_recognition/models/frame_cnn_resnet18/curves.png",
+        "cnn_lstm_cm.png": _REPO_ROOT / "ai/shot_recognition/models/cnn_lstm_resnet18/confusion_matrix.png",
+        "cnn_lstm_curves.png": _REPO_ROOT / "ai/shot_recognition/models/cnn_lstm_resnet18/curves.png",
+    }
 
     @app.get("/api/v1/benchmarks/kinematic-profiles", include_in_schema=True,
              summary="Canonical kinematic profiles for Ghost Overlay DTW comparison")
@@ -162,6 +170,94 @@ def create_app() -> FastAPI:
         if not _BENCHMARK_PATH.exists():
             raise HTTPException(status_code=404, detail="Benchmark profiles not found.")
         return FileResponse(str(_BENCHMARK_PATH), media_type="application/json")
+
+    @app.get("/api/v1/experiments/summary", include_in_schema=True,
+             summary="Experimental benchmarks, model comparisons, ablation study, and speedup metrics")
+    async def get_experiments_summary():
+        import json as _json
+
+        real_bench = {}
+        if _REAL_BENCH_PATH.exists():
+            try:
+                real_bench = _json.loads(_REAL_BENCH_PATH.read_text(encoding="utf-8"))
+            except Exception:
+                real_bench = {}
+
+        return {
+            "hardware": {
+                "platform": "Apple M5 (ARM64 Apple Silicon)",
+                "memory": "16 GB Unified Memory",
+                "os": "macOS (Darwin)",
+                "acceleration": "Apple Silicon MPS / Vectorized CPU",
+            },
+            "shot_models": [
+                {
+                    "run": "frame_cnn_resnet18",
+                    "architecture": "Frame-CNN (ResNet-18 Temporal Average Pool)",
+                    "selected": True,
+                    "val_macro_f1": 0.722,
+                    "test_accuracy": 0.763,
+                    "test_macro_f1": 0.749,
+                    "test_top3": 0.952,
+                    "best_epoch": 12,
+                    "params_m": 11.2,
+                },
+                {
+                    "run": "cnn_lstm_resnet18",
+                    "architecture": "CNN-LSTM (ResNet-18 + Bi-LSTM Sequence Head)",
+                    "selected": False,
+                    "val_macro_f1": 0.711,
+                    "test_accuracy": 0.715,
+                    "test_macro_f1": 0.710,
+                    "test_top3": 0.926,
+                    "best_epoch": 10,
+                    "params_m": 13.8,
+                },
+            ],
+            "per_class_f1": [
+                {"shot": "Straight Drive", "id": "straight", "f1": 0.929, "support": 27, "type": "Front Foot"},
+                {"shot": "Defensive Shot", "id": "defense", "f1": 0.909, "support": 27, "type": "Front Foot"},
+                {"shot": "Sweep Shot", "id": "sweep", "f1": 0.836, "support": 27, "type": "Front Foot"},
+                {"shot": "Lofted Drive", "id": "lofted", "f1": 0.793, "support": 27, "type": "Front Foot"},
+                {"shot": "Hook Shot", "id": "hook", "f1": 0.786, "support": 27, "type": "Back Foot"},
+                {"shot": "Cover Drive", "id": "cover", "f1": 0.762, "support": 27, "type": "Front Foot"},
+                {"shot": "Flick Shot", "id": "flick", "f1": 0.735, "support": 27, "type": "Front Foot"},
+                {"shot": "Late Cut", "id": "late_cut", "f1": 0.733, "support": 27, "type": "Back Foot"},
+                {"shot": "Pull Shot", "id": "pull", "f1": 0.627, "support": 27, "type": "Back Foot"},
+                {"shot": "Square Cut", "id": "square_cut", "f1": 0.378, "support": 27, "type": "Back Foot"},
+            ],
+            "ablation_study": [
+                {"metric": "Usable Pose Rate (Real Clips)", "baseline_v1": 25.0, "criclens_v2": 100.0, "unit": "%", "delta": "+75.0 pp"},
+                {"metric": "Valid Phase Segmentation Rate", "baseline_v1": 50.0, "criclens_v2": 94.4, "unit": "%", "delta": "+44.4 pp"},
+                {"metric": "End-to-End Assessed Real Clips", "baseline_v1": 0.0, "criclens_v2": 88.9, "unit": "%", "delta": "+88.9 pp"},
+                {"metric": "Avg Valid Batting Phases / Clip", "baseline_v1": 1.13, "criclens_v2": 2.72, "unit": "/ 5", "delta": "+140.7%"},
+                {"metric": "Scoring Granularity", "baseline_v1": 5.0, "criclens_v2": 100.0, "unit": "levels", "delta": "Continuous"},
+            ],
+            "latency_breakdown_ms": [
+                {"stage": "1. Video Validation & Ingestion", "ms": 50, "pct": 2.9},
+                {"stage": "2. Shot Recognition (ResNet-18, 16-frame sample)", "ms": 340, "pct": 20.0},
+                {"stage": "3. YOLO11n-Pose + Batter-Lock + Interpolation", "ms": 1190, "pct": 70.1},
+                {"stage": "4. Adaptive 5-Phase Segmentation", "ms": 38, "pct": 2.2},
+                {"stage": "5. 2D Kinematics + Sequencing + Counterfactuals", "ms": 52, "pct": 3.1},
+                {"stage": "6. Deterministic Rules & Bio Index", "ms": 27, "pct": 1.6},
+            ],
+            "speedup_comparison": [
+                {"workflow": "Manual Coach Frame-by-Frame Review", "per_clip_s": 300.0, "batch_20_min": 100.0, "speedup": "1.0x (Baseline)"},
+                {"workflow": "Semi-Manual 2D Tool (Kinovea / Dartfish)", "per_clip_s": 180.0, "batch_20_min": 60.0, "speedup": "1.7x"},
+                {"workflow": "Heavyweight 3D-CNN + Multi-Pass Pose", "per_clip_s": 9.5, "batch_20_min": 3.2, "speedup": "31.6x"},
+                {"workflow": "CricLens Academy v2 (Core CV + Kinematics)", "per_clip_s": 1.70, "batch_20_min": 0.57, "speedup": "176.5x"},
+                {"workflow": "CricLens Academy v2 (+ Gemini Tactical Dossier)", "per_clip_s": 2.84, "batch_20_min": 0.95, "speedup": "105.6x"},
+            ],
+            "real_video_benchmark": real_bench,
+            "available_assets": [k for k, v in _EXP_ASSETS.items() if v.exists()],
+        }
+
+    @app.get("/api/v1/experiments/assets/{asset_name}", include_in_schema=False)
+    async def get_experiment_asset(asset_name: str):
+        p = _EXP_ASSETS.get(asset_name)
+        if not p or not p.exists():
+            raise HTTPException(status_code=404, detail="Experiment plot not found.")
+        return FileResponse(str(p), media_type="image/png")
 
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():
@@ -179,6 +275,14 @@ def create_app() -> FastAPI:
         @app.get("/batch", include_in_schema=False)
         async def serve_batch():
             return FileResponse(str(static_dir / "batch.html"))
+
+        @app.get("/players", include_in_schema=False)
+        async def serve_players():
+            return FileResponse(str(static_dir / "players.html"))
+
+        @app.get("/experiments", include_in_schema=False)
+        async def serve_experiments():
+            return FileResponse(str(static_dir / "experiments.html"))
 
         @app.get("/history", include_in_schema=False)
         async def serve_history():

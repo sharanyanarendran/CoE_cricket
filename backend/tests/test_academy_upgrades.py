@@ -146,3 +146,46 @@ class TestBatchAPI:
             assert "text/csv" in csv_resp.headers["content-type"]
             assert "Aarav Sharma" in csv_resp.text
             assert "Rohan Nair" in csv_resp.text
+
+            # Export PDF report for first clip
+            first_job = final["clips"][0]["job_id"]
+            pdf_resp = client.get(f"/api/v1/analysis/{first_job}/report.pdf")
+            assert pdf_resp.status_code == 200
+            assert pdf_resp.headers["content-type"] == "application/pdf"
+            assert pdf_resp.content.startswith(b"%PDF-")
+
+
+class TestPlayerRosterAndProgress:
+    def test_create_player_and_fetch_progress(self, tmp_path):
+        app = create_app()
+        with TestClient(app) as client:
+            from backend.app.services.history_service import HistoryService
+            app.state.history_service = HistoryService(db_path=tmp_path / "test_players.db")
+
+            # Create player in roster
+            r = client.post(
+                "/api/v1/history/players",
+                json={"player_id": "Shubman G", "handedness": "RIGHT", "height_cm": 178.0, "role": "Opener"},
+            )
+            assert r.status_code == 200
+            assert r.json()["player_id"] == "Shubman G"
+
+            # Verify player appears in profiles list
+            profiles = client.get("/api/v1/history/players/profiles").json()
+            assert any(p["player_id"] == "Shubman G" for p in profiles)
+
+            # Verify player progress endpoint & /players page
+            prog = client.get("/api/v1/history/players/Shubman%20G/progress")
+            assert prog.status_code == 200
+            assert prog.json()["player"]["player_id"] == "Shubman G"
+            assert client.get("/players").status_code == 200
+
+            # Verify /experiments page & summary API
+            exp_page = client.get("/experiments")
+            assert exp_page.status_code == 200
+            exp_api = client.get("/api/v1/experiments/summary")
+            assert exp_api.status_code == 200
+            exp_data = exp_api.json()
+            assert len(exp_data["shot_models"]) == 2
+            assert len(exp_data["per_class_f1"]) == 10
+            assert len(exp_data["ablation_study"]) >= 4

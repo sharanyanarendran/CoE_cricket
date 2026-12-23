@@ -93,6 +93,24 @@ class HistoryService:
                 );
             """)
 
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS players (
+                    player_id      TEXT PRIMARY KEY,
+                    handedness     TEXT DEFAULT 'RIGHT',
+                    height_cm      REAL,
+                    weight_kg      REAL,
+                    role           TEXT DEFAULT 'Batter',
+                    notes          TEXT,
+                    created_at     TEXT NOT NULL,
+                    updated_at     TEXT NOT NULL
+                );
+            """)
+
+            # Safe migration: add biomechanical_index column to sessions if missing
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(sessions);").fetchall()}
+            if "biomechanical_index" not in cols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN biomechanical_index REAL;")
+
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_player ON sessions(player_id, analysed_at DESC);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_time ON sessions(analysed_at DESC);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_measurements_session ON measurements(session_id);")
@@ -153,8 +171,27 @@ class HistoryService:
                 analysed_at = datetime.now(timezone.utc).isoformat()
 
             timings_total = (result.get("timings_ms") or {}).get("total")
+            bio_index = (assessment.get("biomechanical_index") or {}).get("score")
+            p_height = player.get("player_height_cm") if player.get("player_height_cm") is not None else player.get("height_cm")
+            p_weight = player.get("player_weight_kg") if player.get("player_weight_kg") is not None else player.get("weight_kg")
 
             with self._get_conn() as conn:
+                # 0. Auto-upsert player into players roster table when player_id is set
+                if player_id:
+                    now_iso = datetime.now(timezone.utc).isoformat()
+                    conn.execute(
+                        """
+                        INSERT INTO players (player_id, handedness, height_cm, weight_kg, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(player_id) DO UPDATE SET
+                            handedness = COALESCE(NULLIF(excluded.handedness, 'UNKNOWN'), players.handedness),
+                            height_cm = COALESCE(excluded.height_cm, players.height_cm),
+                            weight_kg = COALESCE(excluded.weight_kg, players.weight_kg),
+                            updated_at = excluded.updated_at;
+                        """,
+                        (player_id, batsman_handedness, p_height, p_weight, now_iso, now_iso),
+                    )
+
                 # 1. Insert session (idempotent: OR IGNORE)
                 conn.execute(
                     """
@@ -164,8 +201,8 @@ class HistoryService:
                         result_path, video_path, overlay_path, retained,
                         pass_count, warn_count, fail_count, na_count, total_checks,
                         player_height_cm, player_weight_kg, batsman_handedness,
-                        camera_view, timings_total_ms
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                        camera_view, timings_total_ms, biomechanical_index
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                     """,
                     (
                         job_id,
@@ -186,11 +223,12 @@ class HistoryService:
                         counts.get("FAIL", 0),
                         counts.get("INSUFFICIENT_DATA", 0),
                         counts.get("total", len(evals)),
-                        player.get("height_cm"),
-                        player.get("weight_kg"),
+                        p_height,
+                        p_weight,
                         batsman_handedness,
                         camera_view,
                         timings_total,
+                        bio_index,
                     ),
                 )
 
@@ -838,4 +876,189 @@ class HistoryService:
             "added": added,
             "skipped": skipped,
             "errors": errors,
+        }
+
+    # -------------------------------------------------------------------------
+    # Player Roster & Individual Progress Analytics
+    # -------------------------------------------------------------------------
+
+    def upsert_player(
+        self,
+        player_id: str,
+        handedness: str | None = None,
+        height_cm: float | None = None,
+        weight_kg: float | None = None,
+        role: str | None = None,
+        notes: str | None = None,
+    ) -> dict[str, Any]:
+        pid = player_id.strip()
+        if not pid:
+            raise ValueError("player_id cannot be empty.")
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._get_conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO players (player_id, handedness, height_cm, weight_kg, role, notes, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(player_id) DO UPDATE SET
+                    handedness = COALESCE(excluded.handedness, players.handedness),
+                    height_cm = COALESCE(excluded.height_cm, players.height_cm),
+                    weight_kg = COALESCE(excluded.weight_kg, players.weight_kg),
+                    role = COALESCE(excluded.role, players.role),
+                    notes = COALESCE(excluded.notes, players.notes),
+                    updated_at = excluded.updated_at;
+                """,
+                (pid, handedness or "RIGHT", height_cm, weight_kg, role or "Batter", notes, now_iso, now_iso),
+            )
+            row = conn.execute("SELECT * FROM players WHERE player_id = ?;", (pid,)).fetchone()
+        return dict(row)
+
+    def list_player_profiles(self) -> list[dict[str, Any]]:
+        """Return every player in the roster or session history with live progress KPIs."""
+        with self._get_conn() as conn:
+            roster_rows = {r["player_id"]: dict(r) for r in conn.execute("SELECT * FROM players;").fetchall()}
+            sess_rows = conn.execute(
+                """
+                SELECT session_id, player_id, analysed_at, shot_display, pass_count, warn_count, fail_count,
+                       biomechanical_index, batsman_handedness, player_height_cm
+                FROM sessions
+                WHERE player_id IS NOT NULL AND TRIM(player_id) != ''
+                ORDER BY analysed_at ASC;
+                """
+            ).fetchall()
+
+        by_player: dict[str, list[dict[str, Any]]] = {}
+        for r in sess_rows:
+            by_player.setdefault(r["player_id"], []).append(dict(r))
+
+        all_ids = sorted(set(roster_rows.keys()) | set(by_player.keys()), key=lambda x: x.lower())
+        profiles: list[dict[str, Any]] = []
+        for pid in all_ids:
+            meta = roster_rows.get(pid, {})
+            sessions = by_player.get(pid, [])
+            total_pass = sum(int(s.get("pass_count") or 0) for s in sessions)
+            total_warn = sum(int(s.get("warn_count") or 0) for s in sessions)
+            total_fail = sum(int(s.get("fail_count") or 0) for s in sessions)
+            assessed = total_pass + total_warn + total_fail
+            pass_rate = round(total_pass / assessed, 3) if assessed > 0 else None
+
+            idx_vals = [float(s["biomechanical_index"]) for s in sessions if s.get("biomechanical_index") is not None]
+            avg_idx = round(sum(idx_vals) / len(idx_vals), 1) if idx_vals else None
+            delta_idx = round(idx_vals[-1] - idx_vals[0], 1) if len(idx_vals) >= 2 else None
+
+            latest = sessions[-1] if sessions else None
+            profiles.append({
+                "player_id": pid,
+                "handedness": meta.get("handedness") or (latest.get("batsman_handedness") if latest else "RIGHT"),
+                "height_cm": meta.get("height_cm") or (latest.get("player_height_cm") if latest else None),
+                "weight_kg": meta.get("weight_kg"),
+                "role": meta.get("role") or "Batter",
+                "notes": meta.get("notes"),
+                "session_count": len(sessions),
+                "pass_rate": pass_rate,
+                "avg_biomechanical_index": avg_idx,
+                "improvement_delta": delta_idx,
+                "latest_shot": latest.get("shot_display") if latest else None,
+                "latest_analysed_at": latest.get("analysed_at") if latest else None,
+            })
+
+        # Sort by most active / most recently analysed first
+        profiles.sort(key=lambda p: (p["session_count"] == 0, -(p["session_count"]), p["player_id"].lower()))
+        return profiles
+
+    def get_player_progress(self, player_id: str) -> dict[str, Any]:
+        """Return full longitudinal progress dossier for a single player."""
+        pid = player_id.strip()
+        with self._get_conn() as conn:
+            meta_row = conn.execute("SELECT * FROM players WHERE player_id = ?;", (pid,)).fetchone()
+            sessions = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT session_id, analysed_at, shot_id, shot_display, shot_confidence, overall_status,
+                           pass_count, warn_count, fail_count, na_count, total_checks,
+                           biomechanical_index, batsman_handedness, camera_view, timings_total_ms
+                    FROM sessions
+                    WHERE player_id = ?
+                    ORDER BY analysed_at ASC;
+                    """,
+                    (pid,),
+                ).fetchall()
+            ]
+            meas_rows = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT m.rule_id, m.display_name, m.phase, m.status, m.measured_value, m.unit
+                    FROM measurements m
+                    JOIN sessions s ON s.session_id = m.session_id
+                    WHERE s.player_id = ? AND m.status IN ('PASS', 'WARN', 'FAIL');
+                    """,
+                    (pid,),
+                ).fetchall()
+            ]
+
+        total_pass = sum(int(s.get("pass_count") or 0) for s in sessions)
+        total_warn = sum(int(s.get("warn_count") or 0) for s in sessions)
+        total_fail = sum(int(s.get("fail_count") or 0) for s in sessions)
+        assessed = total_pass + total_warn + total_fail
+        pass_rate = round(total_pass / assessed, 3) if assessed > 0 else None
+
+        # Per-session trend points
+        trend_points = []
+        shot_dist: dict[str, int] = {}
+        idx_vals = []
+        for s in sessions:
+            sh = s.get("shot_display") or "Abstained"
+            shot_dist[sh] = shot_dist.get(sh, 0) + 1
+            s_ass = int(s.get("pass_count") or 0) + int(s.get("warn_count") or 0) + int(s.get("fail_count") or 0)
+            s_pr = round(int(s.get("pass_count") or 0) / s_ass * 100.0, 1) if s_ass > 0 else None
+            bi = float(s["biomechanical_index"]) if s.get("biomechanical_index") is not None else None
+            if bi is not None:
+                idx_vals.append(bi)
+            trend_points.append({
+                "session_id": s["session_id"],
+                "analysed_at": s["analysed_at"],
+                "shot_display": sh,
+                "biomechanical_index": bi,
+                "pass_rate_pct": s_pr,
+                "pass_count": int(s.get("pass_count") or 0),
+                "warn_count": int(s.get("warn_count") or 0),
+                "fail_count": int(s.get("fail_count") or 0),
+            })
+
+        # Rule-level recurring strengths & flaws
+        rule_agg: dict[str, dict[str, Any]] = {}
+        for m in meas_rows:
+            rid = m["rule_id"]
+            entry = rule_agg.setdefault(
+                rid,
+                {"rule_id": rid, "display_name": m["display_name"] or rid, "phase": m["phase"], "pass": 0, "warn": 0, "fail": 0},
+            )
+            entry[m["status"].lower()] += 1
+        rule_summary = []
+        for entry in rule_agg.values():
+            tot = entry["pass"] + entry["warn"] + entry["fail"]
+            entry["total"] = tot
+            entry["pass_rate"] = round(entry["pass"] / tot, 3) if tot else 0.0
+            rule_summary.append(entry)
+        rule_summary.sort(key=lambda r: (r["pass_rate"], -r["fail"]))
+
+        meta = dict(meta_row) if meta_row else {"player_id": pid, "handedness": "RIGHT", "role": "Batter"}
+        return {
+            "player": meta,
+            "summary": {
+                "session_count": len(sessions),
+                "pass_rate": pass_rate,
+                "total_pass": total_pass,
+                "total_warn": total_warn,
+                "total_fail": total_fail,
+                "avg_biomechanical_index": round(sum(idx_vals) / len(idx_vals), 1) if idx_vals else None,
+                "latest_biomechanical_index": idx_vals[-1] if idx_vals else None,
+                "improvement_delta": round(idx_vals[-1] - idx_vals[0], 1) if len(idx_vals) >= 2 else None,
+                "shot_distribution": shot_dist,
+            },
+            "trend": trend_points,
+            "rule_breakdown": rule_summary,
+            "sessions": list(reversed(sessions)),
         }

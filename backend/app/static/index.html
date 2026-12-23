@@ -1780,15 +1780,23 @@
       const areasEl = document.getElementById('feedbackAreasList');
       areasEl.innerHTML = '';
 
+      // Biomechanical Deep Dive (Extensive LLM / Coach Analysis)
+      if (feedback.biomechanical_deep_dive) {
+        const dd = document.createElement('div');
+        dd.style.cssText = 'margin:10px 0 12px; padding:10px 12px; border-radius:10px; background:var(--bg-inset); border:1px solid var(--border-subtle); font-size:13px; color:var(--text-secondary); line-height:1.55;';
+        dd.innerHTML = `<div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--accent); margin-bottom:4px;">Biomechanical Deep Dive</div>${feedback.biomechanical_deep_dive}`;
+        areasEl.appendChild(dd);
+      }
+
       // Strengths
       if (feedback.strengths && feedback.strengths.length > 0) {
         const sTitle = document.createElement('div');
-        sTitle.style.cssText = 'font-weight:700; color:#10b981; font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+        sTitle.style.cssText = 'font-weight:700; color:var(--accent); font-size:12px; margin-top:10px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
         sTitle.textContent = 'Strengths Identified:';
         areasEl.appendChild(sTitle);
         feedback.strengths.forEach(s => {
           const p = document.createElement('div');
-          p.style.cssText = 'margin-bottom:4px; color:#d1fae5; font-size:13px;';
+          p.style.cssText = 'margin-bottom:4px; color:var(--text-secondary); font-size:13px;';
           p.innerHTML = `✅ ${s}`;
           areasEl.appendChild(p);
         });
@@ -1797,15 +1805,37 @@
       // Areas for improvement
       if (feedback.areas_for_improvement && feedback.areas_for_improvement.length > 0) {
         const aTitle = document.createElement('div');
-        aTitle.style.cssText = 'font-weight:700; color:#f59e0b; font-size:12px; margin-top:12px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
+        aTitle.style.cssText = 'font-weight:700; color:var(--warn); font-size:12px; margin-top:12px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;';
         aTitle.textContent = 'Technique Observations & Areas for Improvement:';
         areasEl.appendChild(aTitle);
         feedback.areas_for_improvement.forEach(a => {
           const p = document.createElement('div');
-          p.style.cssText = 'margin-bottom:4px; color:#fef3c7; font-size:13px;';
+          p.style.cssText = 'margin-bottom:4px; color:var(--text-secondary); font-size:13px;';
           p.innerHTML = `⚠️ ${a}`;
           areasEl.appendChild(p);
         });
+      }
+
+      // Phase-by-Phase Coaching Cues
+      if (feedback.phase_recommendations && feedback.phase_recommendations.length > 0) {
+        const pTitle = document.createElement('div');
+        pTitle.style.cssText = 'font-weight:700; color:var(--info); font-size:12px; margin-top:12px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;';
+        pTitle.textContent = 'Phase-by-Phase Coaching Cues:';
+        areasEl.appendChild(pTitle);
+        feedback.phase_recommendations.forEach(pr => {
+          const p = document.createElement('div');
+          p.style.cssText = 'margin-bottom:4px; font-size:12.5px; color:var(--text-secondary);';
+          p.innerHTML = `<strong>${String(pr.phase || '').replace(/_/g, ' ')}:</strong> ${pr.recommendation || ''}`;
+          areasEl.appendChild(p);
+        });
+      }
+
+      // Match-Day Application
+      if (feedback.match_application) {
+        const ma = document.createElement('div');
+        ma.style.cssText = 'margin:12px 0; padding:10px 12px; border-radius:10px; background:var(--info-soft); border:1px solid var(--border-subtle); font-size:13px; color:var(--text-main); line-height:1.5;';
+        ma.innerHTML = `<div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--info); margin-bottom:4px;">Match-Day Application</div>${feedback.match_application}`;
+        areasEl.appendChild(ma);
       }
 
       // Detailed Rule Checklist (Full transparency)
@@ -2046,25 +2076,29 @@
         vulnPanel.innerHTML = html;
       }
 
-      // ── Continuous Biomechanical Index Banner ───────────────────────────
+      // ── Continuous Biomechanical Index Banner + PDF Download ────────────
       const bioBanner = document.getElementById('bioIndexBanner');
       const bi = assessment.biomechanical_index;
-      if (bioBanner && bi && bi.score != null) {
-        const sc = Number(bi.score);
-        const cls = sc >= 82 ? 'cl-badge-pass' : sc >= 65 ? 'cl-badge-warn' : 'cl-badge-fail';
+      if (bioBanner && ((bi && bi.score != null) || jobId)) {
+        const hasScore = bi && bi.score != null;
+        const sc = hasScore ? Number(bi.score) : null;
+        const cls = !hasScore ? 'cl-badge-neutral' : sc >= 82 ? 'cl-badge-pass' : sc >= 65 ? 'cl-badge-warn' : 'cl-badge-fail';
         const camView = result.quality && result.quality.camera_obliqueness ? result.quality.camera_obliqueness.estimated_view : null;
+        const pdfBtn = jobId
+          ? `<a href="/api/v1/analysis/${encodeURIComponent(jobId)}/report.pdf" class="cl-btn cl-btn-primary" style="padding:0.45rem 0.9rem; font-size:0.8rem;" download>Download PDF Report</a>`
+          : '';
         bioBanner.style.display = 'block';
         bioBanner.innerHTML = `
           <div class="cl-lab-panel" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0;">
             <div>
               <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Continuous Biomechanical Index</div>
               <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-                Severity-weighted across ${bi.assessed_rules}/${bi.total_rules} assessed checkpoints${camView ? ` &bull; View: ${camView.replace(/_/g, ' ')}` : ''}
+                ${hasScore ? `Severity-weighted across ${bi.assessed_rules}/${bi.total_rules} assessed checkpoints` : 'Export full biomechanical &amp; coaching dossier'}${camView ? ` &bull; View: ${camView.replace(/_/g, ' ')}` : ''}
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-family:var(--font-mono); font-size:24px; font-weight:800; color:var(--text-main);">${sc.toFixed(1)}<span style="font-size:13px; color:var(--text-muted);">/100</span></span>
-              <span class="cl-badge ${cls}">Grade ${bi.grade}</span>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              ${hasScore ? `<span style="font-family:var(--font-mono); font-size:24px; font-weight:800; color:var(--text-main);">${sc.toFixed(1)}<span style="font-size:13px; color:var(--text-muted);">/100</span></span><span class="cl-badge ${cls}">Grade ${bi.grade}</span>` : ''}
+              ${pdfBtn}
             </div>
           </div>
         `;
@@ -2132,9 +2166,14 @@
       }
     }
 
-    // Auto-load from URL query params (?job_id=... or ?demo=...)
+    // Auto-load from URL query params (?player_id=..., ?job_id=... or ?demo=...)
     (async function handleQueryParams() {
       const params = new URLSearchParams(window.location.search);
+      const playerId = params.get('player_id');
+      if (playerId) {
+        const pInput = document.getElementById('playerIdInput');
+        if (pInput) pInput.value = playerId;
+      }
       const jobId = params.get('job_id');
       const demo = params.get('demo');
       if (jobId) {

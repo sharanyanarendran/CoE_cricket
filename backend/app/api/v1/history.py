@@ -19,6 +19,15 @@ class PlayerAssignmentRequest(BaseModel):
     player_id: str | None = Field(default=None, max_length=64, description="Player name or ID, or null to unassign")
 
 
+class PlayerProfileRequest(BaseModel):
+    player_id: str = Field(..., min_length=1, max_length=64, description="Player name or unique ID")
+    handedness: str | None = Field(default="RIGHT", max_length=16)
+    height_cm: float | None = Field(default=None, ge=80, le=250)
+    weight_kg: float | None = Field(default=None, ge=20, le=250)
+    role: str | None = Field(default="Batter", max_length=48)
+    notes: str | None = Field(default=None, max_length=300)
+
+
 def get_history_service(request: Request) -> HistoryService:
     service = getattr(request.app.state, "history_service", None)
     if service is None:
@@ -86,8 +95,45 @@ async def reconcile_history(
 async def list_players(
     history_svc: HistoryService = Depends(get_history_service),
 ) -> list[str]:
-    """Retrieve distinct active player IDs recorded across sessions."""
-    return history_svc.get_players()
+    """Retrieve distinct active player IDs recorded across sessions and roster."""
+    profiles = history_svc.list_player_profiles()
+    return [p["player_id"] for p in profiles]
+
+
+@router.get("/players/profiles", dependencies=[Depends(require_api_key)])
+async def list_player_profiles(
+    history_svc: HistoryService = Depends(get_history_service),
+) -> list[dict[str, Any]]:
+    """Retrieve all player roster profiles with live session counts, pass rates, and bio index."""
+    return history_svc.list_player_profiles()
+
+
+@router.post("/players", dependencies=[Depends(require_api_key)])
+async def create_or_update_player(
+    payload: PlayerProfileRequest,
+    history_svc: HistoryService = Depends(get_history_service),
+) -> dict[str, Any]:
+    """Create or update a player profile in the SQLite roster."""
+    try:
+        return history_svc.upsert_player(
+            player_id=payload.player_id,
+            handedness=payload.handedness,
+            height_cm=payload.height_cm,
+            weight_kg=payload.weight_kg,
+            role=payload.role,
+            notes=payload.notes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/players/{player_id}/progress", dependencies=[Depends(require_api_key)])
+async def get_player_progress(
+    player_id: str,
+    history_svc: HistoryService = Depends(get_history_service),
+) -> dict[str, Any]:
+    """Retrieve complete longitudinal history, trend points, and rule breakdown for one player."""
+    return history_svc.get_player_progress(player_id)
 
 
 @router.patch("/{session_id}/player", dependencies=[Depends(require_api_key)])

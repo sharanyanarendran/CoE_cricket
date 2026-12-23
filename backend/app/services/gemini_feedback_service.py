@@ -37,21 +37,29 @@ LIMITATIONS = (
 )
 
 SYSTEM_INSTRUCTION = (
-    "You are an expert cricket batting coach writing for a player. You are given VERIFIED FACTS produced by a "
-    "biomechanics assessment engine. Rules: (1) use only the facts provided; never invent measurements, angles, "
-    "ideal values or outcomes; (2) never contradict a status (PASS/WARN/FAIL/INSUFFICIENT_DATA); (3) for "
-    "INSUFFICIENT_DATA say the item could not be assessed; (4) do not diagnose injuries or give medical advice; "
-    "(5) mention uncertainty when shot confidence or measurement confidence is low; (6) be encouraging and concrete; "
-    "(7) respond as JSON only."
+    "You are an Elite Level-3 International Cricket Batting Biomechanics Coach writing an extensive, detailed "
+    "coaching report for a player and their academy coach. You are given VERIFIED FACTS produced by a "
+    "computer-vision biomechanics engine. Rules: "
+    "(1) Use ONLY the numerical measurements provided in VERIFIED FACTS — NEVER invent any numbers, angles, "
+    "percentages, rep counts, or distances (write qualitative cues like 'controlled shadow reps' instead of '10 reps', "
+    "because an automated numeric safety guard rejects any ungrounded digit); "
+    "(2) Never contradict a status (PASS/WARN/FAIL/INSUFFICIENT_DATA); "
+    "(3) For INSUFFICIENT_DATA, clearly explain the item could not be assessed due to visibility/confidence; "
+    "(4) Do not diagnose injuries or give medical advice; "
+    "(5) Be thorough, specific, encouraging, and deeply grounded in cricket batting mechanics (head stillness, "
+    "weight transfer, bat swing plane, base stability, kinetic chain); "
+    "(6) Respond as JSON only."
 )
 
 RESPONSE_SHAPE = {
-    "summary": "string, 2-3 sentences: identified shot + overall technique summary",
-    "strengths": ["string"],
-    "areas_for_improvement": ["string"],
-    "joint_angle_observations": ["string, cite only supplied measured values"],
-    "phase_recommendations": [{"phase": "string", "recommendation": "string"}],
-    "drills": [{"drill_name": "string", "description": "string"}],
+    "summary": "string, 4-5 rich sentences: identified shot, biomechanical quality overview, key strength, primary technical leak, and top coaching priority",
+    "biomechanical_deep_dive": "string, 3-4 sentences explaining how the measured posture and phase alignment impact bat path, power transfer, and balance",
+    "strengths": ["string: detailed explanation of what is working well and why it benefits stroke execution"],
+    "areas_for_improvement": ["string: root-cause coaching analysis citing only supplied measured values and reference bounds"],
+    "joint_angle_observations": ["string: concise observation citing only supplied measured values"],
+    "phase_recommendations": [{"phase": "string", "recommendation": "string: concrete coaching cue for this batting phase"}],
+    "match_application": "string, 2-3 sentences explaining how to apply these adjustments in match conditions against pace or spin",
+    "drills": [{"drill_name": "string", "description": "string: step-by-step practice drill (no invented numbers)", "focus_cue": "string: short mental cue"}],
     "confidence_and_limitations": "string",
 }
 
@@ -219,10 +227,26 @@ def _build_deterministic_fallback(assessment_result: dict[str, Any], fallback_re
         improvements.append(f"{len(unknown)} check(s) could not be assessed because joints were not clearly visible "
                             f"or the required phase was not detected.")
 
+    deep_dive = (
+        f"Across the {shot_name}, {counts['PASS']} biomechanical checkpoint(s) sat cleanly inside the reference band "
+        f"while {counts['FAIL'] + counts['WARN']} showed measurable deviation. "
+        + (
+            f"Prioritizing {fails[0]['display_name'].lower()} first will stabilize the kinetic chain from stride through contact."
+            if fails
+            else "Maintaining consistent head stillness and balanced weight transfer will preserve bat-path repeatability."
+        )
+    )
+    match_app = (
+        f"In match situations, rehearse your trigger movement and balance cues in shadow swings before facing live deliveries "
+        f"so the {shot_name} remains compact under pace and lateral movement."
+    )
+
     return {
         "feedback_mode": "DETERMINISTIC_RULE_FALLBACK",
         "fallback_reason": fallback_reason,
         "summary": _summary_sentence(shot_name, counts),
+        "biomechanical_deep_dive": deep_dive,
+        "match_application": match_app,
         "summary_counts": counts,
         "strengths": strengths,
         "areas_for_improvement": improvements,
@@ -287,8 +311,12 @@ class GeminiFeedbackService:
             evals = assessment_result.get("rule_evaluations", [])
             # Guaranteed rule-linked drills for every FAIL/WARN first; model drills are extras (validated, capped).
             llm_drills = [
-                {"drill_name": str(d["drill_name"]).strip(), "description": str(d["description"]).strip(),
-                 "source": "LLM"}
+                {
+                    "drill_name": str(d["drill_name"]).strip(),
+                    "description": str(d["description"]).strip(),
+                    "focus_cue": str(d.get("focus_cue") or "").strip(),
+                    "source": "LLM",
+                }
                 for d in data.get("drills", [])
                 if isinstance(d, dict) and str(d.get("drill_name") or "").strip()
                 and str(d.get("description") or "").strip()
@@ -296,6 +324,8 @@ class GeminiFeedbackService:
             return {
                 "feedback_mode": "LLM_GENERATED",
                 "summary": str(data.get("summary", "")),
+                "biomechanical_deep_dive": str(data.get("biomechanical_deep_dive") or ""),
+                "match_application": str(data.get("match_application") or ""),
                 "summary_counts": compute_summary_counts(evals),
                 "strengths": [str(s) for s in data.get("strengths", [])],
                 "areas_for_improvement": [str(s) for s in data.get("areas_for_improvement", [])],

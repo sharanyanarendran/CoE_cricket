@@ -28,6 +28,7 @@ data/annotations/*
 !data/annotations/.gitkeep
 data/results/
 data/batches/
+demo_videos/
 
 # Training runs & TensorBoard logs
 runs/
