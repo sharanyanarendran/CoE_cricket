@@ -106,10 +106,12 @@ class HistoryService:
                 );
             """)
 
-            # Safe migration: add biomechanical_index column to sessions if missing
+            # Safe migration: add biomechanical_index & coach_notes columns to sessions if missing
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(sessions);").fetchall()}
             if "biomechanical_index" not in cols:
                 conn.execute("ALTER TABLE sessions ADD COLUMN biomechanical_index REAL;")
+            if "coach_notes" not in cols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN coach_notes TEXT DEFAULT '';")
 
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_player ON sessions(player_id, analysed_at DESC);")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_time ON sessions(analysed_at DESC);")
@@ -881,6 +883,23 @@ class HistoryService:
     # -------------------------------------------------------------------------
     # Player Roster & Individual Progress Analytics
     # -------------------------------------------------------------------------
+
+    def update_coach_notes(self, session_id: str, notes: str) -> dict[str, Any]:
+        """Persist coach annotations/drills notes onto an existing analysis session."""
+        with self._get_conn() as conn:
+            cur = conn.execute(
+                "UPDATE sessions SET coach_notes = ? WHERE session_id = ?;",
+                (notes or "", session_id),
+            )
+            if cur.rowcount == 0:
+                raise ValueError(f"Session {session_id} not found.")
+            conn.commit()
+        return {"session_id": session_id, "coach_notes": notes or ""}
+
+    def get_coach_notes(self, session_id: str) -> str:
+        with self._get_conn() as conn:
+            row = conn.execute("SELECT coach_notes FROM sessions WHERE session_id = ?;", (session_id,)).fetchone()
+        return str(row["coach_notes"] or "") if row else ""
 
     def upsert_player(
         self,

@@ -19,6 +19,10 @@ class PlayerAssignmentRequest(BaseModel):
     player_id: str | None = Field(default=None, max_length=64, description="Player name or ID, or null to unassign")
 
 
+class CoachNotesRequest(BaseModel):
+    notes: str = Field(default="", max_length=2000, description="Coach notes and drills for this session")
+
+
 class PlayerProfileRequest(BaseModel):
     player_id: str = Field(..., min_length=1, max_length=64, description="Player name or unique ID")
     handedness: str | None = Field(default="RIGHT", max_length=16)
@@ -145,6 +149,28 @@ async def assign_session_player(
     """Assign, correct, or unassign a player for an existing historical session."""
     try:
         return history_svc.update_session_player(session_id, player_id=payload.player_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/{session_id}/notes", dependencies=[Depends(require_api_key)])
+async def get_session_notes(
+    session_id: str,
+    history_svc: HistoryService = Depends(get_history_service),
+) -> dict[str, Any]:
+    """Retrieve persisted coach notes for a historical session."""
+    return {"session_id": session_id, "coach_notes": history_svc.get_coach_notes(session_id)}
+
+
+@router.patch("/{session_id}/notes", dependencies=[Depends(require_api_key)])
+async def update_session_notes(
+    session_id: str,
+    payload: CoachNotesRequest,
+    history_svc: HistoryService = Depends(get_history_service),
+) -> dict[str, Any]:
+    """Save or update coach notes for an analyzed session."""
+    try:
+        return history_svc.update_coach_notes(session_id, payload.notes)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 

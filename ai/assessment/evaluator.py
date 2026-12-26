@@ -82,6 +82,54 @@ def compute_biomechanical_index(rule_evaluations: list[dict[str, Any]]) -> dict[
         "method": "CONTINUOUS_SEVERITY_WEIGHTED_V1",
     }
 
+
+def compute_pillar_scores(
+    rule_evaluations: list[dict[str, Any]],
+    biomechanics_result: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """3-Pillar coaching breakdown (Head & Balance 30%, Lower Body Drive 35%, Swing & Timing 35%)."""
+    def _avg(scores: list[float]) -> float | None:
+        return round(sum(scores) / len(scores), 1) if scores else None
+
+    head_scores: list[float] = []
+    lower_scores: list[float] = []
+    swing_scores: list[float] = []
+
+    for e in rule_evaluations:
+        rs = e.get("rule_score")
+        if e.get("status") not in ("PASS", "WARN", "FAIL") or rs is None:
+            continue
+        rid = str(e.get("rule_id") or "")
+        if any(k in rid for k in ("head_", "trunk_", "balance_")):
+            head_scores.append(float(rs))
+        elif any(k in rid for k in ("knee_", "base_width", "stride_", "foot_")):
+            lower_scores.append(float(rs))
+        elif any(k in rid for k in ("elbow_", "wrist_", "bat_")):
+            swing_scores.append(float(rs))
+        else:
+            swing_scores.append(float(rs))
+
+    # Fold in CCVR Head Stability Index if valid
+    hs_val = None
+    if biomechanics_result:
+        hs = next(
+            (m for m in biomechanics_result.get("metrics", []) if m.get("metric_id") == "head_stability_index__STRIDE" and m.get("valid")),
+            None,
+        )
+        if hs and hs.get("value") is not None:
+            hs_val = float(hs["value"])
+            # Ideal < 0.06 -> 100; decays smoothly above 0.06
+            hs_score = 100.0 if hs_val <= 0.06 else max(15.0, 100.0 - ((hs_val - 0.06) / 0.18) * 65.0)
+            head_scores.append(hs_score)
+
+    return {
+        "head_and_balance": _avg(head_scores),
+        "lower_body_drive": _avg(lower_scores),
+        "swing_and_timing": _avg(swing_scores),
+        "head_stability_rms": round(hs_val, 4) if hs_val is not None else None,
+        "weights": {"head_and_balance": 0.30, "lower_body_drive": 0.35, "swing_and_timing": 0.35},
+    }
+
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 DEFAULT_MIN_CONFIDENCE = 0.5
 
@@ -207,6 +255,7 @@ class AssessmentEvaluator(IAssessmentService):
             "technique_score": None,
             "technique_score_disclaimer": TECHNIQUE_SCORE_DISCLAIMER,
             "biomechanical_index": compute_biomechanical_index(rule_evaluations),
+            "pillar_scores": compute_pillar_scores(rule_evaluations, biomechanics_result),
             "rules_version": self._rules_version,
             "rule_evaluations": rule_evaluations,
             "summary_counts": compute_summary_counts(rule_evaluations),

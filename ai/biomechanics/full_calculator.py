@@ -29,6 +29,74 @@ MIN_VALID_FRAMES_IN_PHASE = 2
 CAMERA_OK_FOR_ANGLES = {"SIDE_ON_OFF_SIDE", "SIDE_ON_LEG_SIDE", "OBLIQUE_45", "UNSPECIFIED"}
 
 
+def compute_head_stability_index(
+    pose_result: dict[str, Any],
+    phase_segmentation: dict[str, Any],
+    torso_ref_px: float | None,
+) -> dict[str, Any]:
+    """Detrended vertical head stillness (normalized RMS) across STRIDE -> SHOT_EXECUTION.
+
+    Lower values indicate a quieter, more level head through contact (ideal < 0.06).
+    """
+    base = {
+        "metric_id": "head_stability_index__STRIDE",
+        "feature": "head_stability_index",
+        "display_name": "Head Stability Index (Stride → Impact)",
+        "unit": "normalized_rms",
+        "dimensionality_class": "MEASURABLE_2D",
+        "phase_measured": "STRIDE",
+    }
+    frames = pose_result.get("frames", [])
+    h = float(pose_result.get("frame_height", 1.0) or 1.0)
+    if not frames or not torso_ref_px or torso_ref_px <= 1e-3:
+        return {**base, "value": None, "confidence": 0.0, "valid": False,
+                "invalidity_reason": "Torso reference or frames unavailable for head stability."}
+
+    phases = {p["phase_name"]: p for p in phase_segmentation.get("phases", []) if p.get("phase_valid")}
+    stride_p = phases.get("STRIDE")
+    exec_p = phases.get("SHOT_EXECUTION")
+    if stride_p and exec_p:
+        s_idx, e_idx = int(stride_p["start_frame"]), int(exec_p["end_frame"])
+    elif exec_p:
+        s_idx, e_idx = int(exec_p["start_frame"]), int(exec_p["end_frame"])
+    elif stride_p:
+        s_idx, e_idx = int(stride_p["start_frame"]), int(stride_p["end_frame"])
+    else:
+        return {**base, "value": None, "confidence": 0.0, "valid": False,
+                "invalidity_reason": "Stride/execution phase unavailable for head stability."}
+
+    by_idx = {f["frame_index"]: f for f in frames}
+    ys: list[float] = []
+    confs: list[float] = []
+    for idx in range(s_idx, e_idx + 1):
+        f = by_idx.get(idx)
+        if not f:
+            continue
+        nose = next((k for k in f.get("keypoints", []) if k.get("name") == "nose"), None)
+        if nose and not nose.get("occluded") and float(nose.get("confidence", 0.0)) >= 0.25:
+            ys.append(float(nose["y_norm"]) * h)
+            confs.append(float(nose["confidence"]))
+
+    if len(ys) < 3:
+        return {**base, "value": None, "confidence": 0.0, "valid": False,
+                "invalidity_reason": "Head keypoint missing across stride-to-impact window."}
+
+    y_arr = np.array(ys, dtype=np.float64)
+    t = np.linspace(0.0, 1.0, len(y_arr))
+    slope, intercept = np.polyfit(t, y_arr, 1)
+    residuals = y_arr - (slope * t + intercept)
+    rms_px = float(np.sqrt(np.mean(residuals ** 2)))
+    norm_rms = rms_px / float(torso_ref_px)
+    return {
+        **base,
+        "value": round(norm_rms, 4),
+        "confidence": round(float(np.mean(confs)), 3),
+        "valid": True,
+        "frames_used": len(ys),
+        "notes": "Lower is steadier (ideal < 0.06 torso units).",
+    }
+
+
 class FullBiomechanicsCalculator(IBiomechanicsService):
     def calculate(
         self,
@@ -96,6 +164,10 @@ class FullBiomechanicsCalculator(IBiomechanicsService):
                 alias = LEGACY_ALIASES.get(metric_id)
                 if alias:
                     metrics.append({**metric, "metric_id": alias})
+
+        # Add CCVR Head Stability Index (additive, preserves all existing metrics & aliases)
+        head_stab = compute_head_stability_index(pose_result, phase_segmentation, clip.get("torso_reference"))
+        metrics.append(head_stab)
 
         return {
             "dimensionality_notice": DIMENSIONALITY_NOTICE,

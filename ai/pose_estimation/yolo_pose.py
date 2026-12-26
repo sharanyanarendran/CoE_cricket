@@ -19,6 +19,7 @@ import numpy as np
 
 from ai.biomechanics.normalisation import COCO_17_NAMES
 from ai.interfaces import IPoseEstimationService
+from ai.pose_estimation.smoothing import apply_one_euro_smoothing
 from ai.pose_estimation.weights import DEFAULT_YOLO_WEIGHTS, require_weights
 
 logger = logging.getLogger(__name__)
@@ -215,20 +216,11 @@ class YoloPoseEstimationService(IPoseEstimationService):
                         cs[t, j] = float(np.clip(0.75 * min(cs[a, j], cs[b, j]), 0.35, 0.85))
                         interp_mask[t, j] = True
 
-        # Confidence-weighted 3-frame smoothing [0.2, 0.6, 0.2] on valid keypoints
-        xs_sm = xs.copy()
-        ys_sm = ys.copy()
-        for j in range(num_kps):
-            for i in range(1, n - 1):
-                if cs[i, j] < KEYPOINT_CONF_MIN:
-                    continue
-                w0 = 0.2 * cs[i - 1, j] if cs[i - 1, j] >= KEYPOINT_CONF_MIN else 0.0
-                w1 = 0.6 * cs[i, j]
-                w2 = 0.2 * cs[i + 1, j] if cs[i + 1, j] >= KEYPOINT_CONF_MIN else 0.0
-                wsum = w0 + w1 + w2
-                if wsum > 0:
-                    xs_sm[i, j] = (w0 * xs[i - 1, j] + w1 * xs[i, j] + w2 * xs[i + 1, j]) / wsum
-                    ys_sm[i, j] = (w0 * ys[i - 1, j] + w1 * ys[i, j] + w2 * ys[i + 1, j]) / wsum
+        # Confidence-gated One Euro adaptive smoothing (preserves fast swings, removes stance jitter)
+        timestamps_s = np.array([float(f.get("timestamp_ms", i * 33.33)) / 1000.0 for i, f in enumerate(frames)])
+        xs_sm, ys_sm = apply_one_euro_smoothing(
+            xs, ys, cs, timestamps_s, confidence_gate=KEYPOINT_CONF_MIN, min_cutoff=1.2, beta=0.015
+        )
 
         for i, f in enumerate(frames):
             for j, kp in enumerate(f["keypoints"]):

@@ -37,6 +37,81 @@ def _phase_for(frame_idx: int, phases: list[dict]) -> str | None:
     return None
 
 
+def _draw_dashed_line(
+    img: np.ndarray,
+    p1: tuple[int, int],
+    p2: tuple[int, int],
+    color: tuple[int, int, int],
+    thickness: int = 2,
+    dash_len: int = 7,
+) -> None:
+    dist = float(np.hypot(p2[0] - p1[0], p2[1] - p1[1]))
+    if dist < 2.0:
+        return
+    steps = max(1, int(dist // dash_len))
+    for i in range(0, steps, 2):
+        t0 = i / steps
+        t1 = min(1.0, (i + 1) / steps)
+        x0 = int(p1[0] + (p2[0] - p1[0]) * t0)
+        y0 = int(p1[1] + (p2[1] - p1[1]) * t0)
+        x1 = int(p1[0] + (p2[0] - p1[0]) * t1)
+        y1 = int(p1[1] + (p2[1] - p1[1]) * t1)
+        cv2.line(img, (x0, y0), (x1, y1), color, thickness, cv2.LINE_AA)
+
+
+def _compute_angle_deg(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> float | None:
+    v1 = np.array([a[0] - b[0], a[1] - b[1]], dtype=np.float64)
+    v2 = np.array([c[0] - b[0], c[1] - b[1]], dtype=np.float64)
+    n1, n2 = float(np.linalg.norm(v1)), float(np.linalg.norm(v2))
+    if n1 < 1e-3 or n2 < 1e-3:
+        return None
+    cos_a = max(-1.0, min(1.0, float(np.dot(v1, v2) / (n1 * n2))))
+    return float(np.degrees(np.arccos(cos_a)))
+
+
+def _draw_counterfactual_ghost(
+    img: np.ndarray,
+    pts: dict[str, tuple[int, int]],
+    front: str,
+) -> None:
+    """Draw personalized 'Idealized You' counterfactual ghost during STRIDE / SHOT_EXECUTION."""
+    hip = pts.get(f"{front}_hip")
+    knee = pts.get(f"{front}_knee")
+    ankle = pts.get(f"{front}_ankle")
+    nose = pts.get("nose")
+    ls, rs = pts.get("left_shoulder"), pts.get("right_shoulder")
+    lh, rh = pts.get("left_hip"), pts.get("right_hip")
+    if not (hip and knee and ankle and nose and ls and rs and lh and rh):
+        return
+
+    mid_sh = ((ls[0] + rs[0]) // 2, (ls[1] + rs[1]) // 2)
+    mid_hip = ((lh[0] + rh[0]) // 2, (lh[1] + rh[1]) // 2)
+    torso_h = max(20.0, float(np.hypot(mid_sh[0] - mid_hip[0], mid_sh[1] - mid_hip[1])))
+
+    dir_sign = 1.0 if ankle[0] >= mid_hip[0] else -1.0
+    knee_angle = _compute_angle_deg(hip, knee, ankle) or 125.0
+    knee_shift_x = dir_sign * max(0.0, (knee_angle - 125.0) * 0.45)
+    hip_drop_y = max(0.0, (knee_angle - 125.0) * 0.35)
+
+    g_knee = (int(knee[0] + knee_shift_x), int(knee[1] + hip_drop_y * 0.25))
+    g_hip = (int(hip[0] + knee_shift_x * 0.5), int(hip[1] + hip_drop_y))
+    g_mid_hip = (int(mid_hip[0] + knee_shift_x * 0.5), int(mid_hip[1] + hip_drop_y))
+    clamped_dx = max(-0.35 * torso_h, min(0.35 * torso_h, float(g_knee[0] - nose[0])))
+    g_mid_sh = (int(mid_sh[0] + clamped_dx * 0.75), int(mid_sh[1] + hip_drop_y * 0.65))
+    g_nose = (int(nose[0] + clamped_dx), int(nose[1] + hip_drop_y * 0.65))
+
+    ghost_overlay = img.copy()
+    ghost_col = (180, 240, 120)
+    chain = [g_nose, g_mid_sh, g_mid_hip, g_hip, g_knee, ankle]
+    for p1, p2 in zip(chain[:-1], chain[1:]):
+        _draw_dashed_line(ghost_overlay, p1, p2, ghost_col, thickness=2, dash_len=7)
+    for pt in chain[:-1]:
+        cv2.circle(ghost_overlay, pt, 4, ghost_col, 1, cv2.LINE_AA)
+    # Head-over-front-knee plumb line
+    _draw_dashed_line(ghost_overlay, nose, (nose[0], knee[1]), (80, 220, 255), thickness=1, dash_len=6)
+    cv2.addWeighted(ghost_overlay, 0.72, img, 0.28, 0, img)
+
+
 def render_overlay(video_path: Path, pose_result: dict[str, Any], phase_seg: dict[str, Any],
                    biomech: dict[str, Any], out_path: Path, max_side: int = 960) -> Path:
     cap = cv2.VideoCapture(str(video_path))
@@ -73,6 +148,9 @@ def render_overlay(video_path: Path, pose_result: dict[str, Any], phase_seg: dic
                     cv2.line(img, pts[a], pts[b], (60, 255, 120), 2, cv2.LINE_AA)
             for name, p in pts.items():
                 cv2.circle(img, p, 4, (0, 170, 255), -1, cv2.LINE_AA)
+            cur_phase = _phase_for(idx, phases)
+            if cur_phase in ("STRIDE", "SHOT_EXECUTION"):
+                _draw_counterfactual_ghost(img, pts, front)
             ff = feats.get(idx, {}).get("features", {})
             for feat, joint in ANGLE_LABELS:
                 side = front if joint[0] == "F" else back

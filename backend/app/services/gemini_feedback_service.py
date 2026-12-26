@@ -97,6 +97,46 @@ OPPONENT_SCOUTING_RESPONSE_SHAPE = {
 
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
+# Non-medical ethics sanitizer (ported from CCVR)
+FORBIDDEN_MEDICAL_TERMS = (
+    "injury", "injuries", "tear", "damage", "pathology",
+    "strain", "risk of harm", "medical", "clinical", "doctor", "diagnosis",
+)
+
+
+def sanitize_feedback_text(text: str) -> str:
+    """Replace forbidden medical/injury terms with safe technical phrasing."""
+    if not text:
+        return text
+    out = str(text)
+    for term in FORBIDDEN_MEDICAL_TERMS:
+        if re.search(rf"\b{re.escape(term)}\b", out, flags=re.IGNORECASE):
+            out = re.sub(rf"\b{re.escape(term)}\b", "[technical biomechanics cue]", out, flags=re.IGNORECASE)
+    return out
+
+
+def sanitize_feedback_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Recursively sanitize coaching feedback strings while preserving structure and disclaimers."""
+    out: dict[str, Any] = {}
+    for k, v in payload.items():
+        if k in ("technique_score_disclaimer", "unvalidated_rules_disclaimer", "feedback_mode", "fallback_reason", "model"):
+            out[k] = v
+        elif isinstance(v, str):
+            out[k] = sanitize_feedback_text(v)
+        elif isinstance(v, list):
+            new_list = []
+            for item in v:
+                if isinstance(item, str):
+                    new_list.append(sanitize_feedback_text(item))
+                elif isinstance(item, dict):
+                    new_list.append({ik: sanitize_feedback_text(iv) if isinstance(iv, str) else iv for ik, iv in item.items()})
+                else:
+                    new_list.append(item)
+            out[k] = new_list
+        else:
+            out[k] = v
+    return out
+
 
 def _allowed_numbers(facts: dict[str, Any]) -> set[str]:
     nums: set[str] = set()
@@ -321,7 +361,7 @@ class GeminiFeedbackService:
                 if isinstance(d, dict) and str(d.get("drill_name") or "").strip()
                 and str(d.get("description") or "").strip()
             ][:3]
-            return {
+            return sanitize_feedback_payload({
                 "feedback_mode": "LLM_GENERATED",
                 "summary": str(data.get("summary", "")),
                 "biomechanical_deep_dive": str(data.get("biomechanical_deep_dive") or ""),
@@ -336,7 +376,7 @@ class GeminiFeedbackService:
                 "model": self._model,
                 "technique_score_disclaimer": TECHNIQUE_SCORE_DISCLAIMER,
                 "unvalidated_rules_disclaimer": UNVALIDATED_RULES_DISCLAIMER,
-            }
+            })
         except Exception as exc:  # noqa: BLE001
             logger.error("Gemini feedback failed (%r); using deterministic fallback.", exc)
             return _build_deterministic_fallback(assessment_result, f"Gemini error: {type(exc).__name__}: {exc}"[:200])

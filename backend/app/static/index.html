@@ -1232,6 +1232,9 @@
           <!-- Continuous Biomechanical Index Strip -->
           <div id="bioIndexBanner" style="display:none; margin-top:12px;"></div>
 
+          <!-- 3-Pillar Biomechanical Breakdown + Head Stability Index (from CCVR) -->
+          <div id="pillarScoresPanel" style="display:none; margin-top:12px;"></div>
+
           <!-- Result State & Warning Banner -->
           <div id="resultStateBanner" style="display:none;"></div>
 
@@ -1246,6 +1249,9 @@
 
           <!-- Counterfactual "Idealized You" Adjustments -->
           <div id="counterfactualPanel" style="display:none;"></div>
+
+          <!-- Persistent Coach Notes (SQLite) -->
+          <div id="coachNotesPanel" style="display:none;"></div>
 
           <!-- Top Predictions -->
           <h4 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px;">Top Shot Classifications</h4>
@@ -2104,6 +2110,92 @@
         `;
       } else if (bioBanner) {
         bioBanner.style.display = 'none';
+      }
+
+      // ── 3-Pillar Biomechanical Breakdown + Head Stability Index ─────────
+      const pillarPanel = document.getElementById('pillarScoresPanel');
+      const ps = assessment.pillar_scores;
+      if (pillarPanel && ps && (ps.head_and_balance != null || ps.lower_body_drive != null || ps.swing_and_timing != null)) {
+        const pillarCard = (label, weight, val, color) => {
+          const disp = val != null ? `${Number(val).toFixed(1)}` : '—';
+          const pct = val != null ? Math.max(0, Math.min(100, Number(val))) : 0;
+          return `
+            <div class="seq-step">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:700; color:var(--text-muted);">
+                <span>${label}</span><span>${weight}</span>
+              </div>
+              <div style="font-family:var(--font-mono); font-size:20px; font-weight:800; color:var(--text-main); margin:4px 0;">${disp}<span style="font-size:11px; color:var(--text-muted);">/100</span></div>
+              <div style="height:6px; border-radius:999px; background:var(--bg-surface-2); overflow:hidden;">
+                <div style="height:100%; width:${pct}%; background:${color}; border-radius:999px;"></div>
+              </div>
+            </div>`;
+        };
+        const hsBadge = ps.head_stability_rms != null
+          ? `<span class="cl-badge ${ps.head_stability_rms <= 0.06 ? 'cl-badge-pass' : ps.head_stability_rms <= 0.12 ? 'cl-badge-warn' : 'cl-badge-fail'} mono">Head Stability RMS: ${Number(ps.head_stability_rms).toFixed(4)}</span>`
+          : '';
+        pillarPanel.style.display = 'block';
+        pillarPanel.innerHTML = `
+          <div class="cl-lab-panel" style="margin:0;">
+            <div class="cl-lab-panel-title">
+              <span>3-Pillar Biomechanical Breakdown</span>
+              ${hsBadge}
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+              ${pillarCard('Head &amp; Balance', '30%', ps.head_and_balance, '#10b981')}
+              ${pillarCard('Lower Body Drive', '35%', ps.lower_body_drive, '#0284c7')}
+              ${pillarCard('Swing &amp; Timing', '35%', ps.swing_and_timing, '#8b5cf6')}
+            </div>
+          </div>
+        `;
+      } else if (pillarPanel) {
+        pillarPanel.style.display = 'none';
+      }
+
+      // ── Persistent Coach Notes (SQLite) ─────────────────────────────────
+      const notesPanel = document.getElementById('coachNotesPanel');
+      if (notesPanel && jobId) {
+        notesPanel.style.display = 'block';
+        notesPanel.innerHTML = `
+          <div class="cl-lab-panel">
+            <div class="cl-lab-panel-title">
+              <span>Coach Notes &amp; Drill Log</span>
+              <span id="coachNotesStatus" style="font-size:11px; color:var(--accent);"></span>
+            </div>
+            <textarea id="coachNotesInput" rows="3" placeholder="Add session observations, cues, or homework drills for this batter…" style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border-strong); background:var(--bg-inset); color:var(--text-main); font-family:var(--font-sans); font-size:13px; resize:vertical;"></textarea>
+            <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+              <button type="button" id="saveCoachNotesBtn" class="cl-btn cl-btn-secondary" style="padding:0.42rem 0.9rem; font-size:0.8rem;">Save Coach Notes</button>
+            </div>
+          </div>
+        `;
+        fetch(`/api/v1/history/${encodeURIComponent(jobId)}/notes`)
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            const ta = document.getElementById('coachNotesInput');
+            if (ta && d && typeof d.coach_notes === 'string') ta.value = d.coach_notes;
+          }).catch(() => {});
+        const saveBtn = document.getElementById('saveCoachNotesBtn');
+        if (saveBtn) {
+          saveBtn.onclick = async () => {
+            const ta = document.getElementById('coachNotesInput');
+            const st = document.getElementById('coachNotesStatus');
+            const notes = ta ? ta.value : '';
+            try {
+              const resp = await fetch(`/api/v1/history/${encodeURIComponent(jobId)}/notes`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notes }),
+              });
+              if (st) {
+                st.textContent = resp.ok ? 'Saved to database ✓' : 'Could not save';
+                setTimeout(() => { if (st) st.textContent = ''; }, 2500);
+              }
+            } catch {
+              if (st) st.textContent = 'Save failed';
+            }
+          };
+        }
+      } else if (notesPanel) {
+        notesPanel.style.display = 'none';
       }
 
       // ── Kinematic Sequencing (Proximal-to-Distal Timing Lag) ────────────
